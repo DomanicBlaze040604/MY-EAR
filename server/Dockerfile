@@ -5,5 +5,6 @@ RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt p
 COPY main.py prepare.py ./
 COPY static static
 RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt python prepare.py
+RUN chmod -R a+rX /srv
 USER 65534
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8090"]
