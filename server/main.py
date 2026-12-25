@@ -1,3 +1,18 @@
+from urllib.parse import urlsplit
+from webauthn import (
+    generate_registration_options,
+    generate_authentication_options,
+    options_to_json,
+    verify_registration_response,
+    verify_authentication_response,
+)
+from webauthn.helpers import bytes_to_base64url, base64url_to_bytes
+from webauthn.helpers.structs import (
+    AuthenticatorSelectionCriteria,
+    ResidentKeyRequirement,
+    UserVerificationRequirement,
+)
+from webauthn.helpers.exceptions import WebAuthnException
 import redis
 import qrcode
 import hashlib
@@ -54,6 +69,14 @@ class User(Base):
     role = Column(String, default="member")
 
 
+class Passkey(Base):
+    __tablename__ = "passkeys"
+    id = Column(String, primary_key=True)
+    owner = Column(ForeignKey("users.id"), nullable=False)
+    public_key = Column(String, nullable=False)
+    counter = Column(Integer, nullable=False)
+
+
 class Slot(Base):
     __tablename__ = "slots"
     id = Column(Integer, primary_key=True)
@@ -62,6 +85,15 @@ class Slot(Base):
     service = Column(String)
     start = Column(Integer)
     patient = Column(ForeignKey("users.id"), nullable=True)
+
+
+class Visit(Base):
+    """One per booking. A new booking always gets a new signaling namespace."""
+
+    __tablename__ = "visits"
+    slot = Column(ForeignKey("slots.id"), primary_key=True)
+    key = Column(String, default=lambda: secrets.token_urlsafe(24), nullable=False)
+    interpreter = Column(ForeignKey("users.id"), nullable=True)
 
 
 class Post(Base):
@@ -81,6 +113,16 @@ def now():
 async def lifespan(app):
     cache.ping()
     Base.metadata.create_all(engine)
+    # Existing bookings predate the separate signaling namespace.
+    with Session(engine) as db:
+        missing = db.scalars(
+            select(Slot.id)
+            .outerjoin(Visit, Slot.id == Visit.slot)
+            .where(Slot.patient.is_not(None), Slot.start > now(), Visit.slot.is_(None))
+        )
+        for sid in missing:
+            db.add(Visit(slot=sid))
+        db.commit()
     email, pw = env.get("ADMIN_EMAIL"), env.get("ADMIN_PASSWORD")
     if demo:
         email, pw = "clinic@example.org", "TryMYEAR2026!"
@@ -97,6 +139,16 @@ async def lifespan(app):
                 db.flush()
             elif admin.role != "admin":
                 raise ValueError("Admin email already registered")
+            if demo and not db.scalar(
+                select(User.id).filter_by(email="interpreter@example.org")
+            ):
+                db.add(
+                    User(
+                        email="interpreter@example.org",
+                        password=passwords.hash(pw),
+                        role="staff",
+                    )
+                )
             if demo and not db.scalar(select(Slot.id).where(Slot.start > now())):
                 for i, kind in enumerate(
                     ["Audiology", "ISL interpreter", "Audiology + ISL"]
@@ -190,6 +242,10 @@ def auth(
             raise HTTPException(401, "Invalid credentials")
         if not user:
             raise HTTPException(401, "Invalid credentials")
+    return issue_session(user)
+
+
+def issue_session(user):
     token = secrets.token_urlsafe(32)
     cache.setex(token_key(token), 86400, user.id)
     return {"token": token}
@@ -206,6 +262,136 @@ def current(authorization: str = Header(""), db: Session = Depends(session)):
 @app.post("/api/logout")
 def logout(authorization: str = Header("")):
     cache.delete(token_key(authorization.removeprefix("Bearer ")))
+    return {}
+
+
+def passkey_origin(request):
+    url = urlsplit(env.get("PUBLIC_URL", str(request.base_url) if demo else ""))
+    if not url.hostname or (url.scheme != "https" and url.hostname != "localhost"):
+        raise HTTPException(400, "Passkeys require an HTTPS public origin or localhost")
+    return url.hostname, url.scheme + "://" + url.netloc
+
+
+class KeyResponse(Input):
+    ticket: str = Field(max_length=80)
+    credential: dict
+
+
+def key_challenge(mode, options, user_id=None):
+    ticket = secrets.token_urlsafe(24)
+    cache.setex(
+        "key:" + mode + ":" + ticket,
+        120,
+        json.dumps([user_id, bytes_to_base64url(options.challenge)]),
+    )
+    return {"ticket": ticket, "options": json.loads(options_to_json(options))}
+
+
+def use_challenge(mode, body, user_id=None):
+    raw = cache.getdel("key:" + mode + ":" + body.ticket)
+    if not raw:
+        raise HTTPException(401, "Request expired")
+    owner, challenge = json.loads(raw)
+    if owner != user_id:
+        raise HTTPException(403)
+    return base64url_to_bytes(challenge)
+
+
+@app.post("/api/passkeys/enroll")
+def enroll(request: Request, user: User = Depends(current)):
+    rp, _ = passkey_origin(request)
+    if demo and user.role != "member":
+        raise HTTPException(403, "Shared demo accounts cannot add passkeys")
+    options = generate_registration_options(
+        rp_id=rp,
+        rp_name="MY-EAR",
+        user_id=str(user.id).encode(),
+        user_name=user.email,
+        authenticator_selection=AuthenticatorSelectionCriteria(
+            resident_key=ResidentKeyRequirement.REQUIRED,
+            user_verification=UserVerificationRequirement.REQUIRED,
+        ),
+    )
+    return key_challenge("enroll", options, user.id)
+
+
+@app.post("/api/passkeys/save")
+def save_key(
+    request: Request,
+    body: KeyResponse,
+    user: User = Depends(current),
+    db: Session = Depends(session),
+):
+    rp, origin = passkey_origin(request)
+    challenge = use_challenge("enroll", body, user.id)
+    try:
+        verified = verify_registration_response(
+            credential=body.credential,
+            expected_challenge=challenge,
+            expected_origin=origin,
+            expected_rp_id=rp,
+            require_user_verification=True,
+        )
+    except (WebAuthnException, ValueError, TypeError, KeyError):
+        raise HTTPException(400, "Device verification failed")
+    kid = bytes_to_base64url(verified.credential_id)
+    if db.get(Passkey, kid):
+        raise HTTPException(409, "Passkey already added")
+    db.add(
+        Passkey(
+            id=kid,
+            owner=user.id,
+            public_key=bytes_to_base64url(verified.credential_public_key),
+            counter=verified.sign_count,
+        )
+    )
+    db.commit()
+    return {}
+
+
+@app.post("/api/passkeys/start")
+def start_key(request: Request):
+    limit(request, "passkey", 20)
+    rp, _ = passkey_origin(request)
+    return key_challenge(
+        "login",
+        generate_authentication_options(
+            rp_id=rp, user_verification=UserVerificationRequirement.REQUIRED
+        ),
+    )
+
+
+@app.post("/api/passkeys/verify")
+def check_key(request: Request, body: KeyResponse, db: Session = Depends(session)):
+    rp, origin = passkey_origin(request)
+    challenge = use_challenge("login", body)
+    kid = body.credential.get("id")
+    if not isinstance(kid, str):
+        raise HTTPException(400)
+    key = db.get(Passkey, kid, with_for_update=True)
+    if not key:
+        raise HTTPException(401, "Unknown passkey")
+    try:
+        verified = verify_authentication_response(
+            credential=body.credential,
+            expected_challenge=challenge,
+            expected_origin=origin,
+            expected_rp_id=rp,
+            credential_public_key=base64url_to_bytes(key.public_key),
+            credential_current_sign_count=key.counter,
+            require_user_verification=True,
+        )
+    except (WebAuthnException, ValueError, TypeError, KeyError):
+        raise HTTPException(401, "Device verification failed")
+    key.counter = verified.new_sign_count
+    db.commit()
+    return issue_session(db.get(User, key.owner))
+
+
+@app.post("/api/passkeys/remove")
+def remove_keys(user: User = Depends(current), db: Session = Depends(session)):
+    db.query(Passkey).filter_by(owner=user.id).delete()
+    db.commit()
     return {}
 
 
@@ -239,7 +425,9 @@ def metrics(user: User = Depends(current), db: Session = Depends(session)):
 
 class Opening(Input):
     provider: str = Field(min_length=2, max_length=80)
-    service: Literal["Audiology", "ISL interpreter", "Audiology + ISL"]
+    service: Literal[
+        "Audiology", "ISL interpreter", "Audiology + ISL", "Hearing aid fitting review"
+    ]
     start: int
 
 
@@ -260,13 +448,16 @@ def publish(
 @app.get("/api/slots")
 def schedule(user: User = Depends(current), db: Session = Depends(session)):
     rows = db.execute(
-        select(Slot, User.email)
+        select(Slot, User.email, Visit)
         .outerjoin(User, Slot.patient == User.id)
+        .outerjoin(Visit, Visit.slot == Slot.id)
         .where(
-            Slot.start > now(),
+            (Slot.start > now())
+            | ((Visit.slot.is_not(None)) & (Slot.start > now() - 3600)),
             (Slot.patient.is_(None))
             | (Slot.patient == user.id)
-            | (Slot.owner == user.id),
+            | (Slot.owner == user.id)
+            | (Visit.interpreter == user.id),
         )
         .order_by(Slot.start)
     )
@@ -279,8 +470,12 @@ def schedule(user: User = Depends(current), db: Session = Depends(session)):
             mine=s.patient == user.id,
             owner=s.owner == user.id,
             contact=email if s.owner == user.id else None,
+            interpreting=bool(v and v.interpreter == user.id),
+            interpreterAssigned=bool(v and v.interpreter),
+            canJoin=bool(v and (demo or s.start - 900 <= now() < s.start + 3600)),
+            upcoming=s.start > now(),
         )
-        for s, email in rows
+        for s, email, v in rows
     ]
 
 
@@ -304,8 +499,168 @@ def reserve(
     )
     if not result.rowcount:
         raise HTTPException(409, "Unavailable. Refresh schedule.")
+    if booking:
+        db.add(Visit(slot=sid))
+    else:
+        visit = db.get(Visit, sid)
+        if visit:
+            db.delete(visit)
     db.commit()
     return {}
+
+
+class Assignment(Input):
+    email: EmailStr | None = None
+
+
+@app.post("/api/visits/{sid}/interpreter")
+def assign(
+    sid: int,
+    body: Assignment,
+    user: User = Depends(current),
+    db: Session = Depends(session),
+):
+    slot = db.get(Slot, sid, with_for_update=True)
+    visit = db.get(Visit, sid)
+    if (
+        not slot
+        or not visit
+        or slot.owner != user.id
+        or slot.start <= now()
+        or "ISL" not in slot.service
+    ):
+        raise HTTPException(
+            403, "Only the booking provider can assign an interpreter before the visit"
+        )
+    helper = (
+        db.scalar(select(User).filter_by(email=body.email.lower()))
+        if body.email
+        else None
+    )
+    if body.email and (
+        not helper or not staff(helper) or helper.id in (slot.owner, slot.patient)
+    ):
+        raise HTTPException(422, "Choose a separate, verified staff account")
+    visit.interpreter = helper.id if helper else None
+    # Changing participants requires everyone to review and rejoin.
+    visit.key = secrets.token_urlsafe(24)
+    db.commit()
+    return {}
+
+
+class Signal(Input):
+    peer: str = Field(pattern=r"^[a-z0-9-]{36}$")
+    target: str = Field(pattern=r"^[a-z0-9-]{36}$")
+    event: Literal["offer", "answer", "candidate"]
+    data: str = Field(max_length=32768)
+
+
+def visit_access(sid, user, db):
+    visit = db.get(Visit, sid)
+    slot = db.get(Slot, sid)
+    if (
+        not visit
+        or not slot
+        or user.id not in (slot.owner, slot.patient, visit.interpreter)
+    ):
+        raise HTTPException(403, "Booking required")
+    if not demo and not slot.start - 900 <= now() < slot.start + 3600:
+        raise HTTPException(403, "Outside appointment window")
+    role = (
+        "Provider"
+        if slot.owner == user.id
+        else "Patient"
+        if slot.patient == user.id
+        else "Interpreter"
+    )
+    return "visit:" + visit.key + ":", role, bool(visit.interpreter)
+
+
+def roster(prefix):
+    roles = ["Provider", "Patient", "Interpreter"]
+    return {
+        peer: role
+        for role, peer in zip(roles, cache.mget([prefix + r for r in roles]))
+        if peer
+    }
+
+
+@app.post("/api/visits/{sid}/join")
+def join_visit(
+    sid: int, body: dict, user: User = Depends(current), db: Session = Depends(session)
+):
+    prefix, role, has_interpreter = visit_access(sid, user, db)
+    if body.get("interpreter") is not has_interpreter:
+        raise HTTPException(409, "Participants changed. Refresh the schedule.")
+    import uuid
+
+    peer = str(uuid.uuid4())
+    if not cache.set(prefix + role, peer, ex=15, nx=True):
+        raise HTTPException(
+            409, "Already connected. Close the other tab or wait 15 seconds."
+        )
+    return {
+        "peer": peer,
+        "role": role,
+        "iceServers": json.loads(env.get("WEBRTC_ICE_SERVERS", "[]")),
+    }
+
+
+@app.post("/api/visits/{sid}/signal")
+def signal(
+    sid: int,
+    body: Signal,
+    user: User = Depends(current),
+    db: Session = Depends(session),
+):
+    prefix, role, _ = visit_access(sid, user, db)
+    peers = roster(prefix)
+    if (
+        peers.get(body.peer) != role
+        or body.target not in peers
+        or body.target == body.peer
+    ):
+        raise HTTPException(409, "Participant disconnected")
+    queue = prefix + body.target
+    item = json.dumps({"peer": body.peer, "event": body.event, "data": body.data})
+    cache.pipeline().rpush(queue, item).ltrim(queue, -100, -1).expire(
+        queue, 20
+    ).execute()
+    return {}
+
+
+class Presence(Input):
+    peer: str = Field(pattern=r"^[a-z0-9-]{36}$")
+    leave: bool = False
+
+
+@app.post("/api/visits/{sid}/poll")
+def poll_visit(
+    sid: int,
+    body: Presence,
+    user: User = Depends(current),
+    db: Session = Depends(session),
+):
+    prefix, role, _ = visit_access(sid, user, db)
+    seat = prefix + role
+    queue = prefix + body.peer
+    with cache.pipeline() as pipe:
+        try:
+            pipe.watch(seat)
+            if pipe.get(seat) != body.peer:
+                raise HTTPException(
+                    409, "Visit changed or timed out. Rejoin from the schedule."
+                )
+            pipe.multi()
+            if body.leave:
+                pipe.delete(seat, queue).execute()
+                return {}
+            _, messages, _ = (
+                pipe.expire(seat, 15).lrange(queue, 0, -1).delete(queue).execute()
+            )
+        except redis.WatchError:
+            raise HTTPException(409, "Connection expired")
+    return {"peers": roster(prefix), "signals": [json.loads(m) for m in messages]}
 
 
 # The random room key is a bearer capability. Keep it out of request URLs.

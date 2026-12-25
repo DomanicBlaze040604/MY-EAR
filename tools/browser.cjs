@@ -61,6 +61,19 @@ const assert = require("node:assert/strict");
     await page.click(".create");
     await page.click("#share");
     await page.waitForSelector("#body img");
+    const decoded = await page.evaluate(async () => {
+      await import("/vendor/dist/jsQR.js");
+      const image = document.querySelector("#body img");
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 600;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, 600, 600);
+      ctx.drawImage(image, 0, 0, 600, 600);
+      return window.jsQR(ctx.getImageData(0, 0, 600, 600).data, 600, 600)?.data;
+    });
+    assert.equal(decoded.split("#room=")[1], page.url().split("#room=")[1]);
     await page.keyboard.press("Escape");
     await guest.reload();
     await guest.click("#join");
@@ -70,6 +83,54 @@ const assert = require("node:assert/strict");
     await guest.fill("#message", "नमस्ते");
     await guest.click("#caption .primary");
     await page.getByText("नमस्ते", { exact: true }).waitFor();
+    await guest.evaluate(() => {
+      document.querySelector("#vocab").value = "my ear=MY-EAR";
+      window.SpeechRecognition = class {
+        start() {
+          const row = [{ transcript: "my ear कल?" }];
+          row.isFinal = true;
+          this.onresult({ results: [row], resultIndex: 0 });
+        }
+        stop() {
+          this.onend();
+        }
+      };
+    });
+    await guest.click("#listen");
+    await page.getByText("MY-EAR कल?", { exact: true }).waitFor();
+    await guest.click("#listen");
+    await guest.evaluate(() => {
+      window.confirm = () => true;
+      const stream = new AudioContext().createMediaStreamDestination().stream;
+      window.testMeeting = stream;
+      navigator.mediaDevices.getDisplayMedia = async () => stream;
+      window.SpeechRecognition = class {
+        start(track) {
+          if (track.kind !== "audio") throw Error("Expected audio");
+          const line = [{ transcript: "Meeting test" }];
+          line.isFinal = true;
+          this.onresult({ results: [line], resultIndex: 0 });
+        }
+        stop() {
+          this.onend();
+        }
+      };
+    });
+    await guest.click("#meeting");
+    await page.getByText("Meeting test", { exact: true }).waitFor();
+    await guest.click("#meeting");
+    assert.equal(
+      await guest.evaluate(() => testMeeting.getAudioTracks()[0].readyState),
+      "ended",
+    );
+    await page.click("#classroom");
+    assert(
+      await page.evaluate(() => document.body.classList.contains("project")),
+    );
+    await page.click("#classroom");
+    await page.click("#summary");
+    await page.getByText("Nila: MY-EAR कल?", { exact: true }).waitFor();
+    await page.keyboard.press("Escape");
     for (const id of ["export", "srt"]) {
       const [dl] = await Promise.all([
         page.waitForEvent("download"),
@@ -89,14 +150,14 @@ const assert = require("node:assert/strict");
     await page.getByText("Create account").click();
     await page.getByText("Book", { exact: true }).first().click();
     await page.getByText("Cancel booking").click();
-    await page.getByText("Cancel booking").waitFor({state:"hidden"});
+    await page.getByText("Cancel booking").waitFor({ state: "hidden" });
     await page.getByText("Book", { exact: true }).first().waitFor();
     await page.keyboard.press("Escape");
     await page.click("#board");
     await page.fill("#body textarea", "A test message");
     await page.getByText("Post", { exact: true }).click();
     await page.getByText("Remove", { exact: true }).first().click();
-    await page.getByText("A test message").waitFor({state:"hidden"});
+    await page.getByText("A test message").waitFor({ state: "hidden" });
     await page.keyboard.press("Escape");
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.context().setOffline(true);

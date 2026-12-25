@@ -17,4 +17,20 @@ void main() {
       cards.first.$3,
     );
   });
+  testWidgets('server settings reject plaintext endpoints', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyEar());
+    await tester.tap(find.byTooltip('Connect to server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'http://example.org',
+    );
+    await tester.tap(find.text('Save server'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use an HTTPS origin without a path.'), findsOneWidget);
+  });
 }

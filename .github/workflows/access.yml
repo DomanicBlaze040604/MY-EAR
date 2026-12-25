@@ -35,7 +35,11 @@ jobs:
           npx playwright install --with-deps chromium
           uvicorn --app-dir server demo:app --port 3000 &
           curl --fail --retry 10 --retry-connrefused http://localhost:3000/api/config
-          CHROME=$(node -p 'require("playwright").chromium.executablePath()') node tools/browser.cjs
+          export CHROME=$(node -p 'require("playwright").chromium.executablePath()')
+          node tools/signs.cjs
+          node tools/browser.cjs
+          node tools/visit.cjs
+          node tools/daily.cjs
   mobile:
     runs-on: ubuntu-24.04
     defaults:

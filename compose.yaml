@@ -20,6 +20,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:${DB_PASSWORD}@postgres/postgres
       REDIS_URL: redis://redis:6379
+      WEBRTC_ICE_SERVERS: ${WEBRTC_ICE_SERVERS:-[]}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090/}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

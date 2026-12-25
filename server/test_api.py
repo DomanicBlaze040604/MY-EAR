@@ -92,3 +92,62 @@ def test_board(api):
     path = f"/api/posts/{pid}/remove"
     assert api.post(path, headers=member).status_code == 403
     assert api.post(path, headers=staff).is_success
+
+
+def test_visit_access_and_signaling(api):
+    provider, patient, other = login(api, True), login(api), login(api)
+    sid = api.post(
+        "/api/slots",
+        headers=provider,
+        json={
+            "provider": "Nila",
+            "service": "Audiology + ISL",
+            "start": main.now() + 300,
+        },
+    ).json()["id"]
+    url = f"/api/slots/{sid}"
+    visit = f"/api/visits/{sid}/"
+
+    def join(who, interpreter=False):
+        return api.post(visit + "join", headers=who, json={"interpreter": interpreter})
+
+    assert join(provider).status_code == 403
+    assert api.post(url + "/book", headers=patient).is_success
+    assert join(other).status_code == 403
+    assert join(patient, True).status_code == 409
+    assert api.post(visit + "interpreter", headers=patient, json={}).status_code == 403
+    email = api.get("/api/me", headers=other).json()["email"]
+    assert (
+        api.post(
+            visit + "interpreter", headers=provider, json={"email": email}
+        ).status_code
+        == 422
+    )
+    with main.Session(main.engine) as db:
+        db.execute(
+            main.update(main.User).where(main.User.email == email).values(role="staff")
+        )
+        db.commit()
+    assert api.post(
+        visit + "interpreter", headers=provider, json={"email": email}
+    ).is_success
+    a = join(provider, True).json()["peer"]
+    b = join(patient, True).json()["peer"]
+    assert join(other, True).json()["role"] == "Interpreter"
+    assert join(patient, True).status_code == 409
+    payload = {"peer": a, "target": b, "event": "offer", "data": "test"}
+    assert api.post(visit + "signal", headers=patient, json=payload).status_code == 409
+    assert api.post(visit + "signal", headers=provider, json=payload).is_success
+
+    def poll():
+        return api.post(visit + "poll", headers=patient, json={"peer": b})
+
+    state = poll().json()
+    assert len(state["peers"]) == 3
+    assert state["signals"] == [{"peer": a, "event": "offer", "data": "test"}]
+    assert not poll().json()["signals"]
+    assert api.post(url + "/cancel", headers=patient).is_success
+    assert poll().status_code == 403
+    api.post(url + "/book", headers=patient).raise_for_status()
+    assert poll().status_code == 409
+    assert join(other).status_code == 403

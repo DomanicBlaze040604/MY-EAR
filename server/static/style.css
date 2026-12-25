@@ -455,6 +455,95 @@ section p a {
     width: 30px;
   }
 }
-.actions{display:flex;gap:10px}
-.arrow{display:inline-block;width:.66em;height:.66em;border-right:2px solid;border-top:2px solid;position:relative;margin:0 .2em}
-.arrow::after{content:"";width:136%;height:2px;background:currentColor;position:absolute;right:-1px;top:-1px;transform-origin:100% 0;transform:rotate(-45deg)}
+.actions {
+  display: flex;
+  gap: 10px;
+}
+.arrow {
+  display: inline-block;
+  width: 0.66em;
+  height: 0.66em;
+  border-right: 2px solid;
+  border-top: 2px solid;
+  position: relative;
+  margin: 0 0.2em;
+}
+.arrow::after {
+  content: "";
+  width: 136%;
+  height: 2px;
+  background: currentColor;
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  transform-origin: 100% 0;
+  transform: rotate(-45deg);
+}
+dialog.call {
+  width: min(940px, 95vw);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 12px;
+}
+.gallery video {
+  width: 100%;
+  background: var(--ink);
+  border-radius: 16px;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+}
+.chat {
+  max-height: 10rem;
+  overflow: auto;
+  font-size: 1.15rem;
+}
+#body button {
+  margin-inline-end: 6px;
+}
+#body iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: none;
+  border-radius: 16px;
+}
+.signList span {
+  display: inline-block;
+  margin: 8px;
+  padding: 5px;
+  background: #fff0cc;
+}
+.signList small {
+  margin-block: 12px;
+}
+.impact {
+  display: block;
+  background: #ffda83;
+  padding: 24px;
+  font-size: 2rem;
+}
+.project header,
+.project footer,
+.project > section,
+.project #roomView > p.fine {
+  display: none;
+}
+.project #lines {
+  height: 60vh;
+  font-size: clamp(2rem, 4vw, 5rem);
+  line-height: 1.25;
+  background: #0a1223;
+  color: #fff;
+}
+.project #lines strong {
+  color: #ffda83;
+  font-size: 0.6em;
+}
+#body audio {
+  display: block;
+  max-width: 100%;
+}
+#body > strong {
+  display: block;
+}

@@ -108,17 +108,21 @@ card.onpointermove = (e) => {
 };
 card.onpointerleave = () => card.removeAttribute("style");
 
-async function schedule(refreshOnly=false) {
+async function schedule(refreshOnly = false) {
   await config;
   if (!token) return auth(schedule);
   const me = await api("me"),
     slots = await api("slots");
-  if(refreshOnly===true && (!modal.open || $("title").textContent!=="Schedule"))return;
+  if (
+    refreshOnly === true &&
+    (!modal.open || $("title").textContent !== "Schedule")
+  )
+    return;
   show("Schedule");
   if (demo)
     node(
       "p",
-      "Demo only. No real appointments or calls. Use fictional details.",
+      "Demo accounts are shared. Video and audio are real. Use fictional details only.",
     );
   node("p", "Booking shares your email with the provider. Times are local.");
   if (!slots.length) node("p", "No upcoming openings.");
@@ -126,8 +130,9 @@ async function schedule(refreshOnly=false) {
     const a = node("article", "");
     node("strong", s.provider, a);
     node("p", s.service + " · " + new Date(s.start * 1000).toLocaleString(), a);
+    visitControls(s, a);
     if (s.owner) node("span", s.contact || "Open", a);
-    else
+    else if (!s.interpreting && s.upcoming)
       button(
         s.mine ? "Cancel booking" : "Book",
         async () => {
@@ -144,7 +149,12 @@ async function schedule(refreshOnly=false) {
     name.setAttribute("aria-label", "Clinic name");
     const service = node("select", "");
     service.setAttribute("aria-label", "Service");
-    for (const v of ["Audiology", "ISL interpreter", "Audiology + ISL"])
+    for (const v of [
+      "Audiology",
+      "ISL interpreter",
+      "Audiology + ISL",
+      "Hearing aid fitting review",
+    ])
       node("option", v, service);
     const start = node("input", "");
     start.type = "datetime-local";
@@ -170,6 +180,15 @@ async function auth(after = auth) {
       node("p", m.accounts + " accounts · " + m.bookings + " bookings");
     }
     button("Schedule", schedule);
+    if (canUseKeys() && !(demo && me.staff)) {
+      button("Add passkey", () => passkey(true));
+      button("Revoke all passkeys", async () => {
+        if (confirm("Revoke all your MY-EAR passkeys?")) {
+          await api("passkeys/remove", {});
+          inform("Passkeys revoked");
+        }
+      });
+    }
     button("Sign out", async () => {
       await api("logout", {});
       sessionStorage.removeItem("token");
@@ -181,7 +200,7 @@ async function auth(after = auth) {
   if (demo)
     node(
       "p",
-      "Demo only. Use a fictional account or try the clinic dashboard with clinic@example.org and TryMYEAR2026!",
+      "Demo only. Use a fictional account or try the clinic dashboard with clinic@example.org or interpreter@example.org and TryMYEAR2026!",
     );
   const email = node("input", "");
   email.type = "email";
@@ -191,6 +210,11 @@ async function auth(after = auth) {
   pw.type = "password";
   pw.placeholder = "Password · at least 10 characters";
   pw.setAttribute("aria-label", "Password");
+  if (canUseKeys())
+    button("Use a passkey", async () => {
+      await passkey(false);
+      await after();
+    });
   for (const a of ["login", "register"])
     button(a === "login" ? "Sign in" : "Create account", async () => {
       token = sessionStorage.token = (
@@ -297,12 +321,39 @@ $("caption").onsubmit = safe(async (e) => {
   await send(value);
   if ($("message").value === value) $("message").value = "";
 });
-$("listen").onclick = safe(() => {
+$("listen").onclick = safe(() => startRecognition(false));
+$("meeting").onclick = safe(() => startRecognition(true));
+async function startRecognition(tab) {
   if (mic) return mic.stop();
   if (!$("speaker").value.trim()) throw Error("Enter your name first");
   const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognizer)
     throw Error("Speech recognition unavailable. Try typing or use Chrome.");
+  let capture;
+  const control = $(tab ? "meeting" : "listen");
+  const other = $(tab ? "listen" : "meeting");
+  if (tab) {
+    if (!navigator.mediaDevices?.getDisplayMedia)
+      throw Error("Tab sharing requires a supported desktop browser.");
+    if (
+      !confirm(
+        "Ask participants first. Choose a meeting tab with audio enabled. Only audio is used. Your browser may process speech online. Use current desktop Chrome with audio-track speech recognition. Older browsers may use your microphone instead.",
+      )
+    )
+      return;
+    capture = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: true,
+      preferCurrentTab: false,
+    });
+    capture.getVideoTracks().forEach((track) => track.stop());
+    if (!capture.getAudioTracks().length || mic) {
+      capture.getTracks().forEach((track) => track.stop());
+      throw Error(
+        "Stop the microphone first, then select a tab and include tab audio.",
+      );
+    }
+  }
   mic = new Recognizer();
   mic.lang = $("language").value;
   mic.interimResults = true;
@@ -325,11 +376,23 @@ $("listen").onclick = safe(() => {
   mic.onerror = (e) => inform("Microphone: " + e.error);
   mic.onend = () => {
     mic = null;
-    $("listen").textContent = "Start mic";
+    capture?.getTracks().forEach((track) => track.stop());
+    control.textContent = tab ? "Caption a tab" : "Start mic";
+    other.disabled = false;
   };
-  mic.start();
-  $("listen").textContent = "Stop mic";
-});
+  try {
+    if (tab) {
+      const track = capture.getAudioTracks()[0];
+      track.onended = () => mic?.stop();
+      mic.start(track);
+    } else mic.start();
+    control.textContent = tab ? "Stop tab" : "Stop mic";
+    other.disabled = true;
+  } catch (e) {
+    mic.onend();
+    throw e;
+  }
+}
 const format = (l) => l.speaker + ": " + l.text;
 $("summary").onclick = () => {
   show("Highlights");
@@ -519,7 +582,8 @@ async function measure(alerts) {
   const analyser = audioContext.createAnalyser();
   audioContext.createMediaStreamSource(stream).connect(analyser);
   const values = new Float32Array(analyser.fftSize);
-  let last = -5000;
+  let last = -5000,
+    lastNotification = -30000;
   function tick(t) {
     analyser.getFloatTimeDomainData(values);
     amplitude = Math.min(
@@ -531,6 +595,20 @@ async function measure(alerts) {
       if (amplitude * 100 > Number($("threshold").value) && t - last > 2500) {
         last = t;
         navigator.vibrate?.(300);
+        if (
+          $("notify")?.checked &&
+          t - lastNotification >= 30000 &&
+          Notification.permission === "granted"
+        ) {
+          lastNotification = t;
+          navigator.serviceWorker.ready
+            .then((r) =>
+              r.showNotification("MY-EAR · Loud sound detected", {
+                tag: "my-ear-volume",
+              }),
+            )
+            .catch(() => inform("Notifications unavailable"));
+        }
       }
       const loud = t - last < 1500;
       $("signal").style.background = loud ? "#ffda83" : "#ecf0ff";
@@ -562,6 +640,25 @@ $("alerts").onclick = () => {
   meter.setAttribute("aria-label", "Volume");
   const signal = node("h3", "Ready");
   signal.id = "signal";
+  if (window.Notification && navigator.serviceWorker) {
+    const consent = node(
+      "label",
+      "Send phone notifications (paired watches may mirror them)",
+    );
+    const notify = node("input", "", consent);
+    notify.type = "checkbox";
+    notify.id = "notify";
+    notify.style.width = "auto";
+    notify.onchange = safe(async () => {
+      if (
+        notify.checked &&
+        (await Notification.requestPermission()) !== "granted"
+      ) {
+        notify.checked = false;
+        inform("Permission denied.");
+      }
+    });
+  }
   const toggle = button("Start monitoring", async () => {
     if (stream) {
       stopAudio();
@@ -582,7 +679,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     if (monitoring) modal.close();
     stopAudio();
-    mic?.abort();
+    if (!$("listen").disabled) mic?.abort();
   }
 });
 if (location.hash.startsWith("#room="))
@@ -628,11 +725,15 @@ $("sos").onclick = () => {
       "sms:" + phone.value + "?body=" + encodeURIComponent(text.value);
   });
 };
-async function board(refreshOnly=false) {
+async function board(refreshOnly = false) {
   if (!token) return auth(board);
   const me = await api("me");
   const posts = await api("posts");
-  if(refreshOnly===true && (!modal.open || $("title").textContent!=="Community and jobs"))return;
+  if (
+    refreshOnly === true &&
+    (!modal.open || $("title").textContent !== "Community and jobs")
+  )
+    return;
   show("Community and jobs");
   node(
     "p",
@@ -677,3 +778,33 @@ $("contrast").onclick = () => {
   localStorage.setItem("contrast", on);
 };
 if (localStorage.getItem("contrast") === "true") $("contrast").click();
+
+function canUseKeys() {
+  return (
+    window.PublicKeyCredential?.parseCreationOptionsFromJSON &&
+    window.PublicKeyCredential?.parseRequestOptionsFromJSON
+  );
+}
+async function passkey(enroll) {
+  const { ticket, options } = await api(
+    "passkeys/" + (enroll ? "enroll" : "start"),
+    {},
+  );
+  const credential = enroll
+    ? await navigator.credentials.create({
+        publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+      })
+    : await navigator.credentials.get({
+        publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+      });
+  const result = await api("passkeys/" + (enroll ? "save" : "verify"), {
+    ticket,
+    credential: credential.toJSON(),
+  });
+  if (enroll)
+    node("p", "Passkey added. Your device can verify with a biometric or PIN.");
+  else {
+    token = sessionStorage.token = result.token;
+    $("account").textContent = "Account";
+  }
+}

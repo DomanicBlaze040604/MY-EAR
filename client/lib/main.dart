@@ -69,13 +69,85 @@ class _ConversationState extends State<Conversation>
   bool hindi = false, listening = false, busy = false;
   List<dynamic> lines = [];
   Timer? poll;
-  static const base = String.fromEnvironment('MYEAR_URL');
+  static const configured = String.fromEnvironment('MYEAR_URL');
+  String base = configured;
+
+  Future<void> chooseServer() async {
+    if (room.isNotEmpty || busy) {
+      warn('Leave the room before changing servers.');
+      return;
+    }
+    final field = TextEditingController(text: base);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Connect to MY-EAR'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Enter a trusted MY-EAR HTTPS address for group captions and web tools. The server receives messages you send. Leave blank for standalone use.',
+              ),
+              TextField(
+                controller: field,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'Server address'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, field.text.trim()),
+            child: const Text('Save server'),
+          ),
+        ],
+      ),
+    );
+    if (value == null) return;
+    final uri = Uri.tryParse(value);
+    if (value.isNotEmpty &&
+        (uri == null ||
+            uri.scheme != 'https' ||
+            uri.host.isEmpty ||
+            uri.userInfo.isNotEmpty ||
+            uri.hasQuery ||
+            uri.hasFragment ||
+            (uri.path.isNotEmpty && uri.path != '/'))) {
+      warn('Use an HTTPS origin without a path.');
+      return;
+    }
+    final address = value.isEmpty ? '' : uri!.origin;
+    if (address.isNotEmpty) {
+      final check = await http
+          .get(Uri.parse('$address/api/config'))
+          .timeout(const Duration(seconds: 8));
+      if (check.statusCode != 200 || jsonDecode(check.body)['demo'] is! bool) {
+        throw 'MY-EAR server unavailable';
+      }
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('server', address);
+    if (mounted) {
+      setState(() {
+        base = address;
+        code.clear();
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     SharedPreferences.getInstance().then((prefs) {
-      if (mounted) setState(() => contact = prefs.getString('contact') ?? '');
+      if (mounted) {
+        setState(() {
+          contact = prefs.getString('contact') ?? '';
+          base = prefs.getString('server') ?? configured;
+        });
+      }
     });
   }
 
@@ -266,6 +338,11 @@ class _ConversationState extends State<Conversation>
       appBar: AppBar(
         title: const Text('MY-EAR'),
         actions: [
+          IconButton(
+            tooltip: 'Connect to server',
+            onPressed: () => attempt(chooseServer),
+            icon: const Icon(Icons.settings),
+          ),
           TextButton(
             onPressed: () => attempt(() => open('tel:112')),
             child: const Text('Dial 112'),
@@ -387,7 +464,9 @@ class _ConversationState extends State<Conversation>
                   children: [
                     action('Create', () => connect(true)),
                     action('Join', () => connect(false)),
-                    action('Clinics and tools', () => open(base)),
+                    action('Visits', () => open('$base/#care')),
+                    action('ISL tools', () => open('$base/#learn')),
+                    action('Daily care', () => open('$base/#health')),
                   ],
                 ),
               ] else ...[

@@ -7,6 +7,11 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="app.js"></script>
     <script defer src="camera.js"></script>
+    <script defer src="visit.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="signs.js"></script>
+    <script defer src="wellness.js"></script>
+    <script defer src="practice.js"></script>
   </head>
   <body>
     <header>
@@ -26,8 +31,10 @@
         <a href="#tools">Tools</a><a href="#care">Clinics</a
         ><a href="#learn">Learn ISL</a>
       </nav>
-      <div class="actions"><button id="contrast" aria-pressed="false">Contrast</button>
-      <button class="outline" id="account">Sign in</button></div>
+      <div class="actions">
+        <button id="contrast" aria-pressed="false">Contrast</button>
+        <button class="outline" id="account">Sign in</button>
+      </div>
     </header>
     <main id="home">
       <section class="hero">
@@ -39,10 +46,14 @@
             a conversation with a simple QR code.
           </p>
           <div class="row">
-            <button class="primary create">Start a room &nbsp; <span class="arrow" aria-hidden="true"></span></button
+            <button class="primary create">
+              Start a room &nbsp;
+              <span class="arrow" aria-hidden="true"></span></button
             ><button class="outline" id="join">Join room</button>
           </div>
-          <p class="fine">Free for everyone &nbsp; · &nbsp; No account needed</p>
+          <p class="fine">
+            Free for everyone &nbsp; · &nbsp; No account needed
+          </p>
         </div>
         <article class="preview">
           <img src="friends.png" alt="" width="540" height="360" />
@@ -60,48 +71,81 @@
         <h2>More ways to take part</h2>
         <div class="grid">
           <button class="tile create">
-            <b>CC</b><strong>Group captions <span class="arrow" aria-hidden="true"></span></strong>Read speaker-labelled
-            lines and save a transcript.
+            <b>CC</b
+            ><strong
+              >Group captions
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Read speaker-labelled lines and save a transcript.
           </button>
           <button class="tile" id="phrases">
-            <b>अ</b><strong>Phrase cards <span class="arrow" aria-hidden="true"></span></strong>Show or speak a message in
-            Hindi or English.
+            <b>अ</b
+            ><strong
+              >Phrase cards
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Show or speak a message in Hindi or English.
           </button>
           <button class="tile" id="alerts">
-            <b>∿</b><strong>Sound alerts <span class="arrow" aria-hidden="true"></span></strong>See a visual cue when the
-            volume rises.
+            <b>∿</b
+            ><strong
+              >Sound alerts
+              <span class="arrow" aria-hidden="true"></span></strong
+            >See a visual cue when the volume rises.
           </button>
           <button class="tile" id="gesture">
-            <b>✋</b><strong>Gesture shortcuts <span class="arrow" aria-hidden="true"></span></strong>Use seven hand poses
-            to prepare a spoken reply.
+            <b>✋</b
+            ><strong
+              >Gesture shortcuts
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Use seven hand poses to prepare a spoken reply.
           </button>
           <button class="tile" id="board">
-            <b>@</b><strong>Community and jobs <span class="arrow" aria-hidden="true"></span></strong>Share advice and
-            browse opportunities.
+            <b>@</b
+            ><strong
+              >Community and jobs
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Share advice and browse opportunities.
           </button>
           <button class="tile" id="sos">
-            <b>+</b><strong>Emergency message <span class="arrow" aria-hidden="true"></span></strong>Draft an SMS with
-            optional location.
+            <b>+</b
+            ><strong
+              >Emergency message
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Draft an SMS with optional location.
           </button>
         </div>
       </section>
       <section id="learn">
         <small>LEARN WITH ISLRTC</small>
         <h2>Indian Sign Language</h2>
+        <p>
+          Find sign videos for Hindi or English words, or teach your device to
+          match your own hand movements.
+        </p>
+        <div class="row">
+          <button class="primary" id="dictionary">
+            Speech or text to signs</button
+          ><button id="personal">My signs to speech</button>
+        </div>
         <div class="grid">
           <a
             class="tile"
             href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg"
-            ><strong>Video dictionary <span class="arrow" aria-hidden="true"></span></strong>Explore signs on the official
-            ISLRTC channel.</a
+            ><strong
+              >Video dictionary
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Explore signs on the official ISLRTC channel.</a
           ><a
             class="tile"
             href="https://islrtc.nic.in/online-basic-isl-course-in-self-learning-mode/"
-            ><strong>Basic ISL course <span class="arrow" aria-hidden="true"></span></strong>Begin with a self-paced video
-            lesson.</a
+            ><strong
+              >Basic ISL course
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Begin with a self-paced video lesson.</a
           ><a class="tile" href="https://islrtc.nic.in/ncert-books-in-isl/"
-            ><strong>NCERT in ISL <span class="arrow" aria-hidden="true"></span></strong>Find school books in sign language
-            on DIKSHA.</a
+            ><strong
+              >NCERT in ISL
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Find school books in sign language on DIKSHA.</a
           >
         </div>
       </section>
@@ -116,9 +160,42 @@
           <h2>Find a time for care</h2>
           <p>
             Book an audiology or ISL interpreter slot. Booking shares your email
-            with the provider so they can arrange the call.
+            with the provider. Join a video visit from your booking.
           </p>
-          <button class="primary" id="schedule">Open schedule <span class="arrow" aria-hidden="true"></span></button>
+          <button class="primary" id="schedule">
+            Open schedule <span class="arrow" aria-hidden="true"></span>
+          </button>
+          <button id="devices">Hearing aid support</button>
+        </div>
+      </section>
+      <section id="health">
+        <small>PERSONAL TOOLS</small>
+        <h2>Practice and daily care</h2>
+        <div class="grid">
+          <button class="tile" id="course">
+            <b>01</b><strong>Lessons and games</strong>Review cochlear implant
+            basics and practice sign vocabulary.
+          </button>
+          <button class="tile" id="therapy">
+            <b>Aa</b><strong>Speech practice</strong>Hear a phrase and compare
+            your recording.
+          </button>
+          <button class="tile" id="historyBook">
+            <b>+</b><strong>Health journal</strong>Lock personal notes with a
+            local passphrase.
+          </button>
+          <button class="tile" id="tones">
+            <b>L/R</b><strong>Listening check</strong>Try soft tones in each
+            headphone channel.
+          </button>
+          <button class="tile" id="noise">
+            <b>∿</b><strong>Background sound</strong>Set a timer for gentle
+            masking noise.
+          </button>
+          <button class="tile" id="motionAlert">
+            <b>!</b><strong>Impact cue</strong>Try a foreground motion alert on
+            a phone.
+          </button>
         </div>
       </section>
       <section id="world">
@@ -157,6 +234,8 @@
         Your browser may process audio online.
       </p>
       <div class="row">
+        <button id="classroom">Classroom view</button>
+        <button id="captionSign">Look up signs</button>
         <button id="convert">Roman → हिन्दी</button
         ><button id="share">Invite with QR</button
         ><button id="big">Large type</button
@@ -177,7 +256,8 @@
             <option value="en-IN">English (India)</option>
             <option value="hi-IN">हिन्दी</option>
           </select>
-          <button type="button" id="listen">Start mic</button>
+          <button type="button" id="listen">Start mic</button
+          ><button type="button" id="meeting">Caption a tab</button>
         </div>
         <div class="row">
           <input
@@ -212,9 +292,17 @@
       <small>SUPPORT IN INDIA</small>
       <h2>Everyday resources</h2>
       <p>
-        Find <a href="https://www.ncs.gov.in/">jobs on NCS <span class="arrow" aria-hidden="true"></span></a>, apply for a
-        <a href="https://www.swavlambancard.gov.in/">UDID card <span class="arrow" aria-hidden="true"></span></a> or explore
-        <a href="https://www.myscheme.gov.in/">government schemes <span class="arrow" aria-hidden="true"></span></a>.
+        Find
+        <a href="https://www.ncs.gov.in/"
+          >jobs on NCS <span class="arrow" aria-hidden="true"></span></a
+        >, apply for a
+        <a href="https://www.swavlambancard.gov.in/"
+          >UDID card <span class="arrow" aria-hidden="true"></span
+        ></a>
+        or explore
+        <a href="https://www.myscheme.gov.in/"
+          >government schemes <span class="arrow" aria-hidden="true"></span></a
+        >.
       </p>
       <a class="outline" href="tel:112">Open emergency dialler · 112</a>
     </section>
