@@ -1,9 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /srv
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt pip install --no-cache-dir -r requirements.txt
 COPY main.py prepare.py ./
 COPY static static
-RUN python prepare.py
+RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt python prepare.py
 USER 65534
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8090"]

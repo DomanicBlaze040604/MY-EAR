@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   api:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -37,7 +37,7 @@ jobs:
           curl --fail --retry 10 --retry-connrefused http://localhost:3000/api/config
           CHROME=$(node -p 'require("playwright").chromium.executablePath()') node tools/browser.cjs
   mobile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: client
