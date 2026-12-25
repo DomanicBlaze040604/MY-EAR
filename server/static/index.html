@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MY-EAR • Accessible conversations</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+    <script defer src="camera.js"></script>
+    <script defer src="visit.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="signs.js"></script>
+    <script defer src="wellness.js"></script>
+    <script defer src="practice.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="logo"
+        ><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="13" fill="#284fe4" />
+          <path
+            d="M8 19v4m6-10v14m6-20v26m6-19v12m6-9v5"
+            fill="none"
+            stroke="white"
+            stroke-width="3.4"
+            stroke-linecap="round"
+          /></svg
+        >MY-EAR</a
+      >
+      <nav>
+        <a href="#tools">Tools</a><a href="#care">Clinics</a
+        ><a href="#learn">Learn ISL</a>
+      </nav>
+      <div class="actions">
+        <button id="contrast" aria-pressed="false">Contrast</button>
+        <button class="outline" id="account">Sign in</button>
+      </div>
+    </header>
+    <main id="home">
+      <section class="hero">
+        <div>
+          <small class="eyebrow"><i></i> HINDI &amp; ENGLISH CAPTIONS</small>
+          <h1>Follow every<br /><em>word.</em></h1>
+          <p>
+            Turn speech into live captions, reply out loud with text, and share
+            a conversation with a simple QR code.
+          </p>
+          <div class="row">
+            <button class="primary create">
+              Start a room &nbsp;
+              <span class="arrow" aria-hidden="true"></span></button
+            ><button class="outline" id="join">Join room</button>
+          </div>
+          <p class="fine">
+            Free for everyone &nbsp; · &nbsp; No account needed
+          </p>
+        </div>
+        <article class="preview">
+          <img src="friends.png" alt="" width="540" height="360" />
+          <div class="sample">
+            <div class="row between">
+              <small><i></i> SAMPLE CONVERSATION</small
+              ><button id="next" aria-label="Next example">Next ↻</button>
+            </div>
+            <div id="dialogue" aria-live="polite"></div>
+          </div>
+        </article>
+      </section>
+      <section id="tools">
+        <small>COMMUNICATION TOOLS</small>
+        <h2>More ways to take part</h2>
+        <div class="grid">
+          <button class="tile create">
+            <b>CC</b
+            ><strong
+              >Group captions
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Read speaker-labelled lines and save a transcript.
+          </button>
+          <button class="tile" id="phrases">
+            <b>अ</b
+            ><strong
+              >Phrase cards
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Show or speak a message in Hindi or English.
+          </button>
+          <button class="tile" id="alerts">
+            <b>∿</b
+            ><strong
+              >Sound alerts
+              <span class="arrow" aria-hidden="true"></span></strong
+            >See a visual cue when the volume rises.
+          </button>
+          <button class="tile" id="gesture">
+            <b>✋</b
+            ><strong
+              >Gesture shortcuts
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Use seven hand poses to prepare a spoken reply.
+          </button>
+          <button class="tile" id="board">
+            <b>@</b
+            ><strong
+              >Community and jobs
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Share advice and browse opportunities.
+          </button>
+          <button class="tile" id="sos">
+            <b>+</b
+            ><strong
+              >Emergency message
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Draft an SMS with optional location.
+          </button>
+        </div>
+      </section>
+      <section id="learn">
+        <small>LEARN WITH ISLRTC</small>
+        <h2>Indian Sign Language</h2>
+        <p>
+          Find sign videos for Hindi or English words, or teach your device to
+          match your own hand movements.
+        </p>
+        <div class="row">
+          <button class="primary" id="dictionary">
+            Speech or text to signs</button
+          ><button id="personal">My signs to speech</button>
+        </div>
+        <div class="grid">
+          <a
+            class="tile"
+            href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg"
+            ><strong
+              >Video dictionary
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Explore signs on the official ISLRTC channel.</a
+          ><a
+            class="tile"
+            href="https://islrtc.nic.in/online-basic-isl-course-in-self-learning-mode/"
+            ><strong
+              >Basic ISL course
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Begin with a self-paced video lesson.</a
+          ><a class="tile" href="https://islrtc.nic.in/ncert-books-in-isl/"
+            ><strong
+              >NCERT in ISL
+              <span class="arrow" aria-hidden="true"></span></strong
+            >Find school books in sign language on DIKSHA.</a
+          >
+        </div>
+      </section>
+      <section id="care">
+        <img
+          src="clinic.png"
+          loading="lazy"
+          alt="Illustration of an audiologist showing a hearing aid"
+        />
+        <div>
+          <small>APPOINTMENTS</small>
+          <h2>Find a time for care</h2>
+          <p>
+            Book an audiology or ISL interpreter slot. Booking shares your email
+            with the provider. Join a video visit from your booking.
+          </p>
+          <button class="primary" id="schedule">
+            Open schedule <span class="arrow" aria-hidden="true"></span>
+          </button>
+          <button id="devices">Hearing aid support</button>
+        </div>
+      </section>
+      <section id="health">
+        <small>PERSONAL TOOLS</small>
+        <h2>Practice and daily care</h2>
+        <div class="grid">
+          <button class="tile" id="course">
+            <b>01</b><strong>Lessons and games</strong>Review cochlear implant
+            basics and practice sign vocabulary.
+          </button>
+          <button class="tile" id="therapy">
+            <b>Aa</b><strong>Speech practice</strong>Hear a phrase and compare
+            your recording.
+          </button>
+          <button class="tile" id="historyBook">
+            <b>+</b><strong>Health journal</strong>Lock personal notes with a
+            local passphrase.
+          </button>
+          <button class="tile" id="tones">
+            <b>L/R</b><strong>Listening check</strong>Try soft tones in each
+            headphone channel.
+          </button>
+          <button class="tile" id="noise">
+            <b>∿</b><strong>Background sound</strong>Set a timer for gentle
+            masking noise.
+          </button>
+          <button class="tile" id="motionAlert">
+            <b>!</b><strong>Impact cue</strong>Try a foreground motion alert on
+            a phone.
+          </button>
+        </div>
+      </section>
+      <section id="world">
+        <div>
+          <small>EXPLORE IN 3D</small>
+          <h2>See sound take shape.</h2>
+          <p>
+            Drag the wave or change its height. Switch on the microphone to see
+            your own voice move it.
+          </p>
+          <label
+            >Wave height<input
+              type="range"
+              id="height"
+              min="1"
+              max="10"
+              value="6" /></label
+          ><button id="react">Use microphone</button>
+          <button id="rotate">Rotate</button>
+        </div>
+        <canvas
+          aria-label="Interactive 3D sound wave"
+          width="720"
+          height="620"
+        ></canvas>
+      </section>
+    </main>
+    <main id="roomView" hidden>
+      <div class="row between">
+        <h2>Caption room</h2>
+        <button id="leave" class="outline">Leave</button>
+      </div>
+      <p class="fine">
+        Anyone with the code can read and post for up to one hour. Last 200
+        lines only. Names are self-reported. Ask everyone before sharing speech.
+        Your browser may process audio online.
+      </p>
+      <div class="row">
+        <button id="classroom">Classroom view</button>
+        <button id="captionSign">Look up signs</button>
+        <button id="convert">Roman → हिन्दी</button
+        ><button id="share">Invite with QR</button
+        ><button id="big">Large type</button
+        ><button id="summary">Highlights</button
+        ><button id="export">Save text</button><button id="srt">Save SRT</button
+        ><button id="end" hidden>End for all</button>
+      </div>
+      <div id="lines" aria-live="polite" role="log"></div>
+      <form id="caption">
+        <div class="row">
+          <input
+            id="speaker"
+            required
+            maxlength="32"
+            aria-label="Speaker name"
+            placeholder="Your name"
+          /><select aria-label="Speech language" id="language">
+            <option value="en-IN">English (India)</option>
+            <option value="hi-IN">हिन्दी</option>
+          </select>
+          <button type="button" id="listen">Start mic</button
+          ><button type="button" id="meeting">Caption a tab</button>
+        </div>
+        <div class="row">
+          <input
+            aria-label="Message"
+            id="message"
+            required
+            maxlength="500"
+            placeholder="Type a reply…"
+          /><button class="primary">Send</button>
+        </div>
+      </form>
+      <p id="partial" role="status"></p>
+      <details>
+        <summary>Custom vocabulary</summary>
+        <p class="fine">
+          Correct speech results here. One replacement per line, e.g. my
+          ear=MY-EAR
+        </p>
+        <textarea id="vocab" aria-label="Vocabulary"></textarea>
+      </details>
+    </main>
+    <dialog id="modal">
+      <form method="dialog">
+        <button aria-label="Close" class="close">×</button>
+      </form>
+      <h2 id="title"></h2>
+      <div id="body"></div>
+      <p id="error" role="alert"></p>
+    </dialog>
+    <div role="status" id="notice"></div>
+    <section>
+      <small>SUPPORT IN INDIA</small>
+      <h2>Everyday resources</h2>
+      <p>
+        Find
+        <a href="https://www.ncs.gov.in/"
+          >jobs on NCS <span class="arrow" aria-hidden="true"></span></a
+        >, apply for a
+        <a href="https://www.swavlambancard.gov.in/"
+          >UDID card <span class="arrow" aria-hidden="true"></span
+        ></a>
+        or explore
+        <a href="https://www.myscheme.gov.in/"
+          >government schemes <span class="arrow" aria-hidden="true"></span></a
+        >.
+      </p>
+      <a class="outline" href="tel:112">Open emergency dialler · 112</a>
+    </section>
+    <footer>MY-EAR &nbsp; / &nbsp; Communication tools for India</footer>
+  </body>
+</html>
