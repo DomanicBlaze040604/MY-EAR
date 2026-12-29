@@ -364,6 +364,7 @@ dialog textarea,
   gap: 7%;
 }
 #care img {
+  height: auto;
   width: 100%;
   border-radius: 32px;
 }
@@ -546,4 +547,29 @@ dialog.call {
 }
 #body > strong {
   display: block;
+}
+.loading {
+  min-height: 9rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: linear-gradient(110deg, #e7eefa, #f5f9ff, #e7eefa);
+  color: #142347;
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading {
+    animation: loading 1.5s infinite ease-in-out alternate;
+  }
+  @keyframes loading {
+    to {
+      background-position: 100% 0;
+    }
+  }
+}
+.spellVideo {
+  width: 100%;
+  max-height: 31vh;
+  background: var(--ink);
+  border-radius: 16px;
+  transform: scaleX(-1);
 }

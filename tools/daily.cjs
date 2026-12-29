@@ -159,7 +159,7 @@ const base = process.env.BASE || "http://localhost:3000/";
     await click("Add passkey");
     await p.getByText(/Passkey added/).waitFor();
     await click("Sign out");
-    await p.waitForFunction(() => !sessionStorage.token);
+    await p.waitForFunction(() => !document.querySelector("dialog").open);
     await p.click("#account");
     await click("Use a passkey");
     await visible(email);

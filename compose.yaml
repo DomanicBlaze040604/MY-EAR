@@ -18,7 +18,7 @@ services:
   api:
     build: server
     environment:
-      DATABASE_URL: postgresql+psycopg://postgres:${DB_PASSWORD}@postgres/postgres
+      DATABASE_URL: postgresql+psycopg://postgres:${DB_PASSWORD}@postgres/${PGDATABASE:-postgres}
       REDIS_URL: redis://redis:6379
       WEBRTC_ICE_SERVERS: ${WEBRTC_ICE_SERVERS:-[]}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090/}

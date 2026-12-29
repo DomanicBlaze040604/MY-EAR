@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Encrypted custom-format archives. Restores always go into a fresh database.
+set -euo pipefail
+umask 077
+: "${BACKUP_KEY_FILE:?Set BACKUP_KEY_FILE to a protected passphrase file outside the repository}"
+[[ -r "$BACKUP_KEY_FILE" && $(head -n1 "$BACKUP_KEY_FILE" | wc -c) -ge 32 ]] || { echo 'Use a random passphrase of at least 32 characters' >&2; exit 1; }
+postgres() { docker compose exec -T postgres "$@"; }
+cipher() { gpg --batch --no-symkey-cache --pinentry-mode loopback --passphrase-file "$BACKUP_KEY_FILE" "$@"; }
+case "${1:-}" in
+  backup)
+    dir=${BACKUP_DIR:-backups}
+    mkdir -p "$dir"
+    tmp=$(mktemp "$dir/.incomplete.XXXXXXXX")
+    trap 'unlink "$tmp" 2>/dev/null || true' EXIT
+    postgres pg_dump -U postgres -d "${PGDATABASE:-postgres}" --format=custom --no-owner --no-acl | cipher --cipher-algo AES256 --symmetric > "$tmp"
+    cipher --decrypt "$tmp" | postgres pg_restore --list >/dev/null
+    file="$dir/myear-$(date -u +%Y%m%dT%H%M%SZ)-${tmp##*.}.dump.gpg"
+    mv "$tmp" "$file"
+    printf '%s\n' "$file"
+    ;;
+  restore)
+    archive=${2:?Supply a trusted MY-EAR archive}
+    target="myear_restore_$(date -u +%Y%m%d%H%M%S)_$RANDOM"
+    postgres createdb -U postgres "$target"
+    cipher --decrypt "$archive" | postgres pg_restore -U postgres --single-transaction --exit-on-error --no-owner --no-acl --dbname="$target"
+    postgres psql -X -U postgres -d "$target" -v ON_ERROR_STOP=1 -c 'SELECT count(*) AS users FROM users; SELECT count(*) AS slots FROM slots; SELECT count(*) AS posts FROM posts;'
+    printf 'Restored to %s. Active database unchanged.\n' "$target"
+    ;;
+  *) echo 'Usage: ops/database backup | ops/database restore FILE' >&2; exit 2;;
+esac

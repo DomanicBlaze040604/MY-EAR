@@ -27,7 +27,7 @@ from typing import Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, Query, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from qrcode.image.svg import SvgPathImage
@@ -44,7 +44,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session, declarative_base
 
 env = os.environ
-demo = env.get("DEMO") == "1"
+hosted = bool(env.get("VERCEL"))
+pg_state = hosted or env.get("PG_STATE") == "1"
+demo = not pg_state and env.get("DEMO") == "1"
+if hosted:
+    env.setdefault(
+        "PUBLIC_URL", "https://" + env["VERCEL_PROJECT_PRODUCTION_URL"] + "/"
+    )
 if demo:
     from fakeredis import FakeRedis
 
@@ -53,8 +59,29 @@ if demo:
         env.get("DEMO_DB", "sqlite:///demo.db"),
         connect_args={"check_same_thread": False},
     )
+elif pg_state:
+    if __package__:
+        from .pgcache import PostgresCache
+    else:
+        from pgcache import PostgresCache
+    engine = create_engine(
+        env["DATABASE_URL"],
+        pool_pre_ping=True,
+        pool_size=3,
+        max_overflow=12,
+        pool_timeout=5,
+        hide_parameters=True,
+        execution_options={"schema_translate_map": {None: "myear"}},
+        connect_args={"prepare_threshold": None, "connect_timeout": 5},
+    )
+    cache = PostgresCache(engine)
 else:
-    cache = redis.from_url(env["REDIS_URL"], decode_responses=True)
+    cache = redis.from_url(
+        env["REDIS_URL"],
+        decode_responses=True,
+        socket_timeout=4,
+        socket_connect_timeout=4,
+    )
     engine = create_engine(env["DATABASE_URL"], pool_pre_ping=True)
 Base = declarative_base()
 passwords = PasswordHasher()
@@ -96,6 +123,14 @@ class Visit(Base):
     interpreter = Column(ForeignKey("users.id"), nullable=True)
 
 
+class BookingRequest(Base):
+    __tablename__ = "booking_requests"
+    id = Column(String, primary_key=True)
+    slot = Column(Integer, nullable=False)
+    action = Column(String, nullable=False)
+    created = Column(Integer, nullable=False, index=True)
+
+
 class Post(Base):
     __tablename__ = "posts"
     id = Column(Integer, primary_key=True)
@@ -111,6 +146,9 @@ def now():
 
 @asynccontextmanager
 async def lifespan(app):
+    if hosted:
+        yield
+        return
     cache.ping()
     Base.metadata.create_all(engine)
     # Existing bookings predate the separate signaling namespace.
@@ -174,12 +212,95 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="MY-EAR", lifespan=lifespan)
+app = FastAPI(
+    title="MY-EAR", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+)
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+from fastapi.exceptions import RequestValidationError
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return JSONResponse({"detail": "Please check your entries"}, 422)
+
+
+unavailable_until = 0.0
+
+
+@app.exception_handler(SQLAlchemyError)
+@app.exception_handler(redis.RedisError)
+async def storage_error(request, exc):
+    global unavailable_until
+    unavailable_until = time.monotonic() + 3
+    # Log a category only. Database messages may include user data or connection details.
+    original = getattr(exc, "orig", exc)
+    category = next(
+        (
+            c
+            for c in (
+                "tenant or user not found",
+                "authentication failed",
+                "timeout",
+                "could not translate",
+                "permission denied",
+                "does not exist",
+                "ssl error",
+                "connection refused",
+                "network is unreachable",
+                "not allowed",
+                "duplicate key",
+            )
+            if c in str(original).lower()
+        ),
+        "other",
+    )
+    print(
+        json.dumps(
+            {
+                "event": "storage_error",
+                "type": type(original).__name__,
+                "code": getattr(original, "sqlstate", None),
+                "category": category,
+            }
+        )
+    )
+    return JSONResponse({"detail": "Storage unavailable. Retry shortly."}, 503)
 
 
 @app.middleware("http")
 async def privacy(request, call_next):
+    start = time.monotonic()
+    trace = secrets.token_hex(12)
+    if request.method == "POST":
+        origin = request.headers.get("origin")
+        expected = env.get("PUBLIC_URL", str(request.base_url)).rstrip("/")
+        if request.headers.get("sec-fetch-site") == "cross-site" or (
+            origin and origin != expected
+        ):
+            return JSONResponse({"detail": "Invalid origin"}, 403)
+        size = request.headers.get("content-length", "0")
+        if not size.isdecimal() or len(size) > 6 or int(size) > 98304:
+            return JSONResponse({"detail": "Request too large"}, 413)
+    if (
+        start < unavailable_until
+        and request.url.path.startswith("/api/")
+        and request.url.path != "/api/config"
+    ):
+        return JSONResponse({"detail": "Storage unavailable. Retry shortly."}, 503)
     response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        print(
+            json.dumps(
+                dict(
+                    trace=trace,
+                    route=getattr(request.scope.get("route"), "path", "other"),
+                    status=response.status_code,
+                    ms=round(1000 * (time.monotonic() - start)),
+                )
+            )
+        )
+        response.headers["X-Request-ID"] = trace
     response.headers.update(
         {
             "Cache-Control": "no-store",
@@ -197,8 +318,16 @@ def session():
 
 
 def limit(request, group, maximum):
-    bucket = f"rate:{group}:{request.client.host}:{now() // 60}"
-    count, _ = cache.pipeline().incr(bucket).expire(bucket, 65).execute()
+    ip = (
+        request.headers.get("x-vercel-forwarded-for", request.client.host)
+        if hosted
+        else request.client.host
+    )
+    bucket = f"rate:{group}:{hashlib.sha256(ip.encode()).hexdigest()}:{now() // 60}"
+    if pg_state:
+        count = cache.increment(bucket)
+    else:
+        count, _ = cache.pipeline().incr(bucket).expire(bucket, 65).execute()
     if count > maximum:
         raise HTTPException(429, "Please try again in a minute")
 
@@ -220,6 +349,7 @@ def token_key(token):
 def auth(
     action: Literal["register", "login"],
     body: Credentials,
+    response: Response,
     request: Request,
     db: Session = Depends(session),
 ):
@@ -242,17 +372,25 @@ def auth(
             raise HTTPException(401, "Invalid credentials")
         if not user:
             raise HTTPException(401, "Invalid credentials")
-    return issue_session(user)
+    return issue_session(user, response)
 
 
-def issue_session(user):
+def issue_session(user, response):
     token = secrets.token_urlsafe(32)
     cache.setex(token_key(token), 86400, user.id)
-    return {"token": token}
+    response.set_cookie(
+        "myear",
+        token,
+        httponly=True,
+        secure=not demo or env.get("PUBLIC_URL", "").startswith("https:"),
+        samesite="lax",
+        max_age=86400,
+    )
+    return {"signedIn": True}
 
 
-def current(authorization: str = Header(""), db: Session = Depends(session)):
-    uid = cache.get(token_key(authorization.removeprefix("Bearer ")))
+def current(request: Request, db: Session = Depends(session)):
+    uid = cache.get(token_key(request.cookies.get("myear", "")))
     user = db.get(User, int(uid)) if uid else None
     if not user:
         raise HTTPException(401, "Sign in again")
@@ -260,8 +398,9 @@ def current(authorization: str = Header(""), db: Session = Depends(session)):
 
 
 @app.post("/api/logout")
-def logout(authorization: str = Header("")):
-    cache.delete(token_key(authorization.removeprefix("Bearer ")))
+def logout(request: Request, response: Response):
+    response.delete_cookie("myear")
+    cache.delete(token_key(request.cookies.get("myear", "")))
     return {}
 
 
@@ -362,7 +501,12 @@ def start_key(request: Request):
 
 
 @app.post("/api/passkeys/verify")
-def check_key(request: Request, body: KeyResponse, db: Session = Depends(session)):
+def check_key(
+    request: Request,
+    response: Response,
+    body: KeyResponse,
+    db: Session = Depends(session),
+):
     rp, origin = passkey_origin(request)
     challenge = use_challenge("login", body)
     kid = body.credential.get("id")
@@ -385,7 +529,7 @@ def check_key(request: Request, body: KeyResponse, db: Session = Depends(session
         raise HTTPException(401, "Device verification failed")
     key.counter = verified.new_sign_count
     db.commit()
-    return issue_session(db.get(User, key.owner))
+    return issue_session(db.get(User, key.owner), response)
 
 
 @app.post("/api/passkeys/remove")
@@ -409,8 +553,17 @@ def profile(user: User = Depends(current)):
 
 
 @app.get("/api/config")
-def config():
-    return {"demo": demo}
+def config(request: Request):
+    return {
+        "demo": demo,
+        "signedIn": bool(
+            request.cookies.get("myear")
+            and cache.exists(token_key(request.cookies["myear"]))
+        ),
+        "demoHelp": "Demo only. Use a fictional account or try the clinic dashboard with clinic@example.org or interpreter@example.org and TryMYEAR2026!"
+        if demo
+        else None,
+    }
 
 
 @app.get("/api/metrics")
@@ -483,9 +636,28 @@ def schedule(user: User = Depends(current), db: Session = Depends(session)):
 def reserve(
     sid: int,
     action: Literal["book", "cancel"],
+    idempotency_key: str | None = Header(None, pattern=r"^[a-zA-Z0-9_-]{16,80}$"),
     user: User = Depends(current),
     db: Session = Depends(session),
 ):
+    if idempotency_key:
+        from sqlalchemy.exc import IntegrityError
+
+        key = hashlib.sha256(f"{user.id}:{idempotency_key}".encode()).hexdigest()
+        # Claim and reservation commit together. A replay cannot recreate a cancelled visit.
+        db.add(BookingRequest(id=key, slot=sid, action=action, created=now()))
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            old = db.get(BookingRequest, key)
+            if old and (old.slot, old.action) == (sid, action):
+                return {}
+            raise HTTPException(409, "Request key already used")
+        if not pg_state and secrets.randbelow(50) == 0:
+            db.query(BookingRequest).filter(
+                BookingRequest.created < now() - 86400
+            ).delete()
     booking = action == "book"
     result = db.execute(
         update(Slot)
@@ -555,7 +727,38 @@ class Signal(Input):
     data: str = Field(max_length=32768)
 
 
-def visit_access(sid, user, db):
+@app.post("/api/calls")
+def create_call(request: Request):
+    limit(request, "calls", 8)
+    host, guest, channel = (secrets.token_urlsafe(24) for _ in range(3))
+    cache.setex("call:" + guest, 3600, json.dumps([channel, "Guest", None]))
+    cache.setex("call:" + host, 3600, json.dumps([channel, "Host", guest]))
+    return {"host": host, "guest": guest}
+
+
+@app.post("/api/calls/end")
+def end_call(x_call: str = Header(max_length=32)):
+    raw = cache.get("call:" + x_call)
+    if not raw or json.loads(raw)[1] != "Host":
+        raise HTTPException(403)
+    cache.delete("call:" + x_call, "call:" + json.loads(raw)[2])
+    return {}
+
+
+def visit_access(
+    sid: int,
+    request: Request,
+    db: Session = Depends(session),
+    x_call: str = Header("", max_length=32),
+):
+    # Personal calls use two independent capability links. A link never authorizes a clinic visit.
+    if sid == 0:
+        raw = cache.get("call:" + x_call)
+        if not raw:
+            raise HTTPException(410, "Call ended or expired")
+        channel, role, _ = json.loads(raw)
+        return "callseat:" + channel + ":", role, False
+    user = current(request, db)
     visit = db.get(Visit, sid)
     slot = db.get(Slot, sid)
     if (
@@ -577,7 +780,11 @@ def visit_access(sid, user, db):
 
 
 def roster(prefix):
-    roles = ["Provider", "Patient", "Interpreter"]
+    roles = (
+        ["Host", "Guest"]
+        if prefix.startswith("callseat:")
+        else ["Provider", "Patient", "Interpreter"]
+    )
     return {
         peer: role
         for role, peer in zip(roles, cache.mget([prefix + r for r in roles]))
@@ -586,10 +793,8 @@ def roster(prefix):
 
 
 @app.post("/api/visits/{sid}/join")
-def join_visit(
-    sid: int, body: dict, user: User = Depends(current), db: Session = Depends(session)
-):
-    prefix, role, has_interpreter = visit_access(sid, user, db)
+def join_visit(sid: int, body: dict, access=Depends(visit_access)):
+    prefix, role, has_interpreter = access
     if body.get("interpreter") is not has_interpreter:
         raise HTTPException(409, "Participants changed. Refresh the schedule.")
     import uuid
@@ -602,7 +807,9 @@ def join_visit(
     return {
         "peer": peer,
         "role": role,
-        "iceServers": json.loads(env.get("WEBRTC_ICE_SERVERS", "[]")),
+        "iceServers": json.loads(
+            env.get("WEBRTC_ICE_SERVERS" if sid else "CALL_ICE_SERVERS", "[]")
+        ),
     }
 
 
@@ -610,10 +817,9 @@ def join_visit(
 def signal(
     sid: int,
     body: Signal,
-    user: User = Depends(current),
-    db: Session = Depends(session),
+    access=Depends(visit_access),
 ):
-    prefix, role, _ = visit_access(sid, user, db)
+    prefix, role, _ = access
     peers = roster(prefix)
     if (
         peers.get(body.peer) != role
@@ -623,6 +829,9 @@ def signal(
         raise HTTPException(409, "Participant disconnected")
     queue = prefix + body.target
     item = json.dumps({"peer": body.peer, "event": body.event, "data": body.data})
+    if pg_state:
+        cache.append(queue, item, 100)
+        return {}
     cache.pipeline().rpush(queue, item).ltrim(queue, -100, -1).expire(
         queue, 20
     ).execute()
@@ -638,12 +847,20 @@ class Presence(Input):
 def poll_visit(
     sid: int,
     body: Presence,
-    user: User = Depends(current),
-    db: Session = Depends(session),
+    access=Depends(visit_access),
 ):
-    prefix, role, _ = visit_access(sid, user, db)
+    prefix, role, _ = access
     seat = prefix + role
     queue = prefix + body.peer
+    if pg_state:
+        messages = cache.poll(seat, body.peer, queue, body.leave)
+        if messages is None:
+            raise HTTPException(409, "Connection expired")
+        return (
+            {}
+            if body.leave
+            else {"peers": roster(prefix), "signals": [json.loads(m) for m in messages]}
+        )
     with cache.pipeline() as pipe:
         try:
             pipe.watch(seat)
@@ -700,13 +917,17 @@ def say(body: Caption, request: Request):
     limit(request, "say", 120)
     name = "room:" + body.room
     lines = "lines:" + body.room
+    line = json.dumps(dict(speaker=body.speaker, text=body.text, time=now()))
+    if pg_state:
+        if not cache.append(lines, line, 200, name):
+            raise HTTPException(410, "Room ended or expired")
+        return {}
     try:
         with cache.pipeline() as pipe:
             pipe.watch(name)
             ttl = pipe.pttl(name)
             if ttl <= 0:
                 raise HTTPException(410, "Room ended or expired")
-            line = json.dumps(dict(speaker=body.speaker, text=body.text, time=now()))
             pipe.multi()
             pipe.rpush(lines, line).ltrim(lines, -200, -1).pexpire(lines, ttl).execute()
     except redis.WatchError:
@@ -756,7 +977,11 @@ def post(
 
 
 @app.get("/api/posts")
-def posts(user: User = Depends(current), db: Session = Depends(session)):
+def posts(
+    before: int = Query(2147483647, gt=0, le=2147483647),
+    user: User = Depends(current),
+    db: Session = Depends(session),
+):
     return [
         {
             "id": p.id,
@@ -765,7 +990,9 @@ def posts(user: User = Depends(current), db: Session = Depends(session)):
             "created": p.created,
             "canDelete": p.owner == user.id or user.role == "admin",
         }
-        for p in db.scalars(select(Post).order_by(Post.id.desc()).limit(100))
+        for p in db.scalars(
+            select(Post).where(Post.id < before).order_by(Post.id.desc()).limit(20)
+        )
     ]
 
 
@@ -779,4 +1006,5 @@ def remove(pid: int, user: User = Depends(current), db: Session = Depends(sessio
     return {}
 
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True))
+if not hosted:
+    app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True))

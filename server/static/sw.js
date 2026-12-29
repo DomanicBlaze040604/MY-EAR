@@ -1,5 +1,5 @@
 // Cache only public UI assets. Keep tokens, messages and API responses out.
-const version = "myear-public-v3";
+const version = "myear-public-v6";
 const paths = [
   "/",
   "/app.js",
@@ -7,12 +7,13 @@ const paths = [
   "/wellness.js",
   "/practice.js",
   "/signs.js",
+  "/translate.js",
   "/visit.js",
   "/motion.js",
   "/style.css",
   "/hindi.json",
-  "/friends.png",
-  "/clinic.png",
+  "/friends.webp",
+  "/clinic.webp",
 ];
 self.addEventListener("install", (event) =>
   event.waitUntil(caches.open(version).then((c) => c.addAll(paths))),

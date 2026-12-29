@@ -10,6 +10,7 @@
     <script defer src="visit.js"></script>
     <script defer src="motion.js"></script>
     <script defer src="signs.js"></script>
+    <script defer src="translate.js"></script>
     <script defer src="wellness.js"></script>
     <script defer src="practice.js"></script>
   </head>
@@ -50,13 +51,14 @@
               Start a room &nbsp;
               <span class="arrow" aria-hidden="true"></span></button
             ><button class="outline" id="join">Join room</button>
+            <button class="outline" id="translate">Translate</button>
           </div>
           <p class="fine">
             Free for everyone &nbsp; · &nbsp; No account needed
           </p>
         </div>
         <article class="preview">
-          <img src="friends.png" alt="" width="540" height="360" />
+          <img src="friends.webp" alt="" width="540" height="360" />
           <div class="sample">
             <div class="row between">
               <small><i></i> SAMPLE CONVERSATION</small
@@ -76,6 +78,14 @@
               >Group captions
               <span class="arrow" aria-hidden="true"></span></strong
             >Read speaker-labelled lines and save a transcript.
+          </button>
+          <button class="tile" id="family">
+            <b>↗</b
+            ><strong
+              >Captioned video call
+              <span class="arrow" aria-hidden="true"></span
+            ></strong>
+            Invite a friend or family member to talk, type and share captions.
           </button>
           <button class="tile" id="phrases">
             <b>अ</b
@@ -118,12 +128,12 @@
         <small>LEARN WITH ISLRTC</small>
         <h2>Indian Sign Language</h2>
         <p>
-          Find sign videos for Hindi or English words, or teach your device to
-          match your own hand movements.
+          Fingerspell a message, speak a typed reply or see ISL videos for Hindi
+          and English words.
         </p>
         <div class="row">
-          <button class="primary" id="dictionary">
-            Speech or text to signs</button
+          <button class="primary" id="spell">Sign to text and voice</button>
+          <button id="dictionary">Speech or text to signs</button
           ><button id="personal">My signs to speech</button>
         </div>
         <div class="grid">
@@ -151,7 +161,9 @@
       </section>
       <section id="care">
         <img
-          src="clinic.png"
+          src="clinic.webp"
+          width="1254"
+          height="1254"
           loading="lazy"
           alt="Illustration of an audiologist showing a hearing aid"
         />
@@ -236,6 +248,7 @@
       <div class="row">
         <button id="classroom">Classroom view</button>
         <button id="captionSign">Look up signs</button>
+        <button id="roomSpell">Sign a reply</button>
         <button id="convert">Roman → हिन्दी</button
         ><button id="share">Invite with QR</button
         ><button id="big">Large type</button

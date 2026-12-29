@@ -34,7 +34,12 @@ def login(api, admin=False):
         "/api/auth/" + ("login" if admin else "register"),
         json=dict(email=email, password=password),
     )
-    return {"Authorization": "Bearer " + res.json()["token"]}
+    assert res.is_success, res.text
+    assert "token" not in res.json()
+    assert "HttpOnly" in res.headers["set-cookie"]
+    assert main.demo or "Secure" in res.headers["set-cookie"]
+    api.cookies.clear()
+    return {"Cookie": "myear=" + res.cookies["myear"]}
 
 
 def test_room(api):
@@ -151,3 +156,47 @@ def test_visit_access_and_signaling(api):
     api.post(url + "/book", headers=patient).raise_for_status()
     assert poll().status_code == 409
     assert join(other).status_code == 403
+
+
+def test_private_call(api):
+    call = api.post("/api/calls").json()
+    host, guest = ({"X-Call": call[k]} for k in ("host", "guest"))
+    path = "/api/visits/0/join"
+    body = {"interpreter": False}
+    assert api.post(path, json=body).status_code == 410
+    assert api.post(path, json=body, headers=host).json()["role"] == "Host"
+    assert api.post(path, json=body, headers=guest).json()["role"] == "Guest"
+    assert api.post(path, json=body, headers=guest).status_code == 409
+    assert api.post("/api/visits/1/join", json=body, headers=guest).status_code == 401
+    assert api.post("/api/calls/end", headers=guest).status_code == 403
+    assert api.post("/api/calls/end", headers=host).is_success
+    assert api.post(path, json=body, headers=guest).status_code == 410
+
+
+def test_replay_and_privacy(api):
+    owner, member = login(api, True), login(api)
+    assert (
+        api.post(
+            "/api/logout", headers={**member, "Origin": "https://other.example"}
+        ).status_code
+        == 403
+    )
+    sid = api.post(
+        "/api/slots",
+        headers=owner,
+        json={"provider": "Test", "service": "Audiology", "start": main.now() + 600},
+    ).json()["id"]
+    path = f"/api/slots/{sid}"
+    retry = {**member, "Idempotency-Key": secrets.token_hex(16)}
+    assert api.post(path + "/book", headers=retry).is_success
+    assert api.post(path + "/book", headers=retry).is_success
+    assert api.post(path + "/cancel", headers=retry).status_code == 409
+    assert api.post(path + "/cancel", headers=member).is_success
+    assert api.post(path + "/book", headers=retry).is_success
+    assert not next(
+        s for s in api.get("/api/slots", headers=member).json() if s["id"] == sid
+    )["mine"]
+    assert (
+        "invalid-secret"
+        not in api.post("/api/auth/login", json={"password": "invalid-secret"}).text
+    )

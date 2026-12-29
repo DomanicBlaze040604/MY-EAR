@@ -5,3 +5,4 @@ __pycache__/
 .env
 .ruff_cache/
 server/static/vendor/dist/
+backups/

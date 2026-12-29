@@ -1,0 +1,12 @@
+[Unit]
+Description=Encrypted MY-EAR PostgreSQL backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/myear
+EnvironmentFile=/etc/myear/backup.env
+ExecStart=/srv/myear/ops/database backup
+UMask=0077
+TimeoutStartSec=1h

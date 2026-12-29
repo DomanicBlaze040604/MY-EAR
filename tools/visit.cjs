@@ -27,10 +27,8 @@ const url = process.env.BASE || "http://localhost:3000/";
         },
       );
       assert.ok(res.ok(), String(res.status()));
-      const { token } = await res.json();
-      await p.evaluate((t) => (sessionStorage.token = t), token);
       await p.reload();
-      return { p, headers: { Authorization: "Bearer " + token } };
+      return { p, headers: {} };
     }
     const patient = await actor(false),
       provider = await actor("clinic@example.org"),

@@ -37,9 +37,12 @@ jobs:
           curl --fail --retry 10 --retry-connrefused http://localhost:3000/api/config
           export CHROME=$(node -p 'require("playwright").chromium.executablePath()')
           node tools/signs.cjs
+          node tools/translate.cjs
           node tools/browser.cjs
           node tools/visit.cjs
+          node tools/family.cjs
           node tools/daily.cjs
+          node tools/device.cjs
   mobile:
     runs-on: ubuntu-24.04
     defaults:

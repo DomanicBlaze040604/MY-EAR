@@ -75,19 +75,34 @@ function segment(text) {
   }
   return out;
 }
-function dictionary(initial = "") {
+function dictionary(initial = "", voiceOnly = false) {
   stopAudio();
   if (mic) mic.stop();
-  show("ISL video lookup");
+  show(voiceOnly ? "Text to voice" : "Speech and text to ISL");
   node(
     "p",
-    "Look up separate signs in word order. ISL grammar and facial expressions need an interpreter. Only opening a video contacts YouTube.",
+    voiceOnly
+      ? "Enter English or Hindi text. Playback uses your device’s installed voices."
+      : "Type or dictate a phrase. Play matching ISLRTC videos in word order. This is a word lookup, so check missing words and grammar. Playing a video contacts YouTube.",
   );
   const text = node("textarea", "");
   text.placeholder = "Try “water please” or “बुखार”";
   text.maxLength = 500;
   text.value = initial;
   text.setAttribute("aria-label", "Words to sign");
+  button("Speak text", () => readAloud(text.value)).className = voiceOnly
+    ? "primary"
+    : "";
+  button("Stop voice", () => window.speechSynthesis?.cancel());
+  if (voiceOnly) {
+    button("Roman → हिन्दी", () => hindi(text));
+    button("Show as signs", () => {
+      window.speechSynthesis?.cancel();
+      dictionary(text.value);
+    });
+    text.focus();
+    return;
+  }
   const language = node("select", "");
   language.setAttribute("aria-label", "Recognition language");
   node("option", "English", language).value = "en-IN";
@@ -100,7 +115,8 @@ function dictionary(initial = "") {
     recognizer = new Speech();
     recognizer.lang = language.value;
     recognizer.onresult = (e) => {
-      text.value = e.results[0][0].transcript;
+      clearTimeout(timer);
+      text.value = e.results[0][0].transcript.slice(0, 500);
       lookup();
     };
     recognizer.onerror = (e) => {
@@ -114,7 +130,23 @@ function dictionary(initial = "") {
     voice.textContent = "Stop";
   });
   modal.addEventListener("close", () => recognizer?.abort(), { once: true });
-  button("Find signs", () => lookup());
+  button("Play matching signs", () => {
+    clearTimeout(timer);
+    lookup();
+    const matched = segment(text.value).filter((part) => part.ids.length);
+    if (!matched.length)
+      throw Error("No matches. Load the full index or try a different word.");
+    if (matched.length > 30) throw Error("Use up to 30 signs at a time.");
+    play(
+      matched.map((p) => p.label).join(" · "),
+      matched[0].ids[0],
+      matched.slice(1).map((p) => p.ids[0]),
+    );
+  }).className = "primary";
+  button("Roman → हिन्दी", async () => {
+    await hindi(text);
+    lookup();
+  });
   button("Load full ISLRTC index", async (e) => {
     e.target.disabled = true;
     try {
@@ -129,15 +161,24 @@ function dictionary(initial = "") {
   const results = node("div", "");
   results.className = "signList";
   const player = node("div", "");
-  function play(label, id) {
+  function play(label, id, queue = []) {
     player.replaceChildren();
+    node("p", label, player);
     const frame = node("iframe", "", player);
     frame.title = "ISLRTC · " + label;
     frame.referrerPolicy = "strict-origin";
-    frame.src = "https://www.youtube-nocookie.com/embed/" + id;
+    frame.allow = "autoplay; encrypted-media; picture-in-picture";
+    frame.src =
+      "https://www.youtube-nocookie.com/embed/" +
+      id +
+      "?playsinline=1&autoplay=1" +
+      (queue.length ? "&playlist=" + queue.join(",") : "");
     frame.allowFullscreen = true;
     const link = node("a", "Watch on YouTube", player);
-    link.href = "https://www.youtube.com/watch?v=" + id;
+    link.href =
+      "https://www.youtube.com/watch?v=" +
+      id +
+      (queue.length ? "&playlist=" + queue.join(",") : "");
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     player.scrollIntoView({ block: "nearest" });
@@ -149,6 +190,15 @@ function dictionary(initial = "") {
       signIndex.size +
       " search terms. Full index loads from GitHub. Dictation may use online speech services.";
     const parts = segment(text.value);
+    if (parts.length)
+      node(
+        "small",
+        parts.filter((p) => p.ids.length).length +
+          " of " +
+          parts.length +
+          " matched · unmatched words are skipped",
+        results,
+      );
     for (const { label, ids } of parts) {
       if (!ids.length) node("span", label + " · no match", results);
       ids
@@ -176,7 +226,11 @@ function dictionary(initial = "") {
       }
     }
   }
-  text.oninput = lookup;
+  let timer;
+  text.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(lookup, 170);
+  };
   lookup();
 }
 $("dictionary").onclick = () => dictionary();

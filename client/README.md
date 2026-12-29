@@ -9,7 +9,7 @@ flutter run
 
 The default client works independently for local captions, phrase cards, spoken replies, emergency dialling and SMS drafting. Speech services may process audio online. The contact number is stored in ordinary device preferences. Save an empty number to clear it.
 
-To enable group rooms and access the web clinic dashboard, set MYEAR_URL to the reachable HTTPS origin of the running API without a trailing slash.
+Use **Connect to server** and enter `https://my-ear-access.vercel.app` for shared caption rooms and the web tools. The translator is available at [Translate](https://my-ear-access.vercel.app/#translate). To configure a server at build time, set MYEAR_URL to the reachable HTTPS origin of the running API without a trailing slash.
 
 ```sh
 flutter run --dart-define=MYEAR_URL="$MYEAR_URL"

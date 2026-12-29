@@ -58,20 +58,54 @@ function saveAppointment(slot) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
+function familyCall(key, invite) {
+  const slot = { id: 0, key, invite, interpreterAssigned: false };
+  visitLobby(slot);
+}
+$("family").onclick = safe(async () => {
+  const keys = await api("calls", {});
+  familyCall(keys.host, location.origin + "/#call=" + keys.guest);
+});
+if (/^#call=[a-zA-Z0-9_-]{32}$/.test(location.hash)) {
+  const key = location.hash.slice(6);
+  history.replaceState(null, "", "/");
+  familyCall(key);
+}
+function invitation(slot) {
+  if (!slot.invite) return;
+  const input = node("input", "");
+  input.readOnly = true;
+  input.setAttribute("aria-label", "Guest link");
+  input.value = slot.invite;
+  input.onclick = () => input.select();
+  button("Copy guest link", async () => {
+    await navigator.clipboard.writeText(slot.invite);
+    inform("Guest link copied");
+  });
+}
 function visitLobby(slot) {
   show("Before you join");
-  node("p", slot.provider + " · " + slot.service);
-  node(
-    "strong",
-    slot.interpreterAssigned
-      ? "Participants include a provider, patient and assigned interpreter."
-      : "Participants include a provider and patient.",
-  );
+  if (slot.key) {
+    node("strong", "Personal video call");
+    node(
+      "p",
+      "Only share this link with one trusted person. Anyone with the link can take the guest seat, including after a guest leaves. Verify who joined before sharing details. The link expires after an hour. Use the same Wi-Fi if your networks block a direct connection.",
+    );
+    invitation(slot);
+  } else {
+    node("p", slot.provider + " · " + slot.service);
+    node(
+      "strong",
+      slot.interpreterAssigned
+        ? "Participants include a provider, patient and assigned interpreter."
+        : "Participants include a provider and patient.",
+    );
+  }
   node(
     "p",
-    "Video visits share your camera, microphone and network address directly with participants. Text is sent through the peer connection. MY-EAR does not record calls.",
+    "Calls share your camera, microphone and network address directly with participants. Text is sent through the peer connection. MY-EAR does not record calls.",
   );
-  if (demo)
+  if (demo && !slot.key)
     node(
       "p",
       "This demo uses a shared provider login. Anyone using it can join. Use test data only.",
@@ -95,9 +129,11 @@ async function startVisit(slot) {
   const release = () => local.getTracks().forEach((t) => t.stop());
   if (!modal.open || !startPanel.isConnected) return release();
   const path = "visits/" + slot.id + "/";
+  const headers = slot.key ? { "X-Call": slot.key } : {};
+  const sendRequest = (action, payload) => api(path + action, payload, headers);
   let session;
   try {
-    session = await api(path + "join", {
+    session = await sendRequest("join", {
       interpreter: slot.interpreterAssigned,
     });
   } catch (e) {
@@ -125,10 +161,11 @@ async function startVisit(slot) {
     for (const id of peers.keys()) drop(id);
     window.removeEventListener("pagehide", end);
     modal.classList.remove("call");
-    api(path + "poll", { peer, leave: true }).catch(() => {});
+    sendRequest("poll", { peer, leave: true }).catch(() => {});
   }
   if (!modal.open || !startPanel.isConnected) return end();
-  show("Video visit");
+  show(slot.key ? "Personal video call" : "Video visit");
+  invitation(slot);
   modal.classList.add("call");
   modal.addEventListener("close", end, { once: true });
   window.addEventListener("pagehide", end);
@@ -155,7 +192,15 @@ async function startVisit(slot) {
       toggle.textContent = (track.enabled ? "Disable " : "Enable ") + name;
     });
   }
-  button("Leave visit", () => modal.close()).className = "primary";
+  if (slot.invite)
+    button("End call for both", async () => {
+      await api("calls/end", {}, headers);
+      modal.close();
+    }).className = "primary";
+  else
+    button(slot.key ? "Leave call" : "Leave visit", () =>
+      modal.close(),
+    ).className = "primary";
   const chat = node("div", "");
   chat.className = "chat";
   chat.setAttribute("role", "log");
@@ -225,7 +270,7 @@ async function startVisit(slot) {
     captions.textContent = "Stop captions";
   });
   function broadcast(target, event, data) {
-    return api(path + "signal", {
+    return sendRequest("signal", {
       peer,
       target,
       event,
@@ -270,7 +315,7 @@ async function startVisit(slot) {
   }
   async function poll() {
     try {
-      const state = await api(path + "poll", { peer });
+      const state = await sendRequest("poll", { peer });
       if (!running) return;
       for (const id of peers.keys()) if (!state.peers[id]) drop(id);
       if (!peers.size) status.textContent = "Waiting for another participant…";
@@ -304,9 +349,9 @@ async function startVisit(slot) {
     } catch (e) {
       if (running) {
         end();
-        show("Visit ended");
+        show(slot.key ? "Call ended" : "Visit ended");
         node("p", e.message);
-        button("Back to schedule", () => schedule());
+        if (!slot.key) button("Back to schedule", () => schedule());
       }
     }
   }

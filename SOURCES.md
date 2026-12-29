@@ -15,3 +15,13 @@
 * [IndicVoices](https://huggingface.co/datasets/ai4bharat/IndicVoices) and [Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath) both present access gates. No recordings were copied. The current speech engine is the device or browser recognizer.
 
 Obtain separate explicit consent for recording, sharing, training, redistribution and synthetic voice creation. Respect withdrawal and retention limits. Include Deaf ISL users and qualified interpreters in evaluation across regions. Test speakers and signers disjoint from training data. Report errors by language, dialect, device and environment. Never infer consent from participation in a caption room.
+
+## Experimental camera spelling
+
+[Indian Sign Language Detection using MediaPipe](https://github.com/NaynaChavda/Indian-Sign-Language-Detection-using-Mediapipe/tree/c28139e8ff3f69414f35d87ddad8e2f5722d5e6c) by Nayna Chavda includes numeric hand coordinates and labels. The repository carries the [MIT notice](server/static/vendor/ISL-LICENSE.txt). The coordinate file has no separate license in the repository. The linked source photographs were neither downloaded nor bundled. Original image provenance and participant consent remain unverified. Review downstream rights before broader use.
+
+To reproduce the experimental model use Python with NumPy 2.3.5 and scikit-learn 1.8.0. Obtain the pinned repository's data.pickle locally and run `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 tools/fingerspell.py PATH_TO_FILE /tmp/examples.json`. The script checks the SHA-256 and reads only numeric data and labels without executing the pickle. Keep the optional evaluation file outside the repository. Use `SIGN_EXAMPLES=/tmp/examples.json node tools/translate.cjs` for a cross-check of predictions in JavaScript.
+
+The model uses wrist-relative coordinates, per-hand normalization and nearest cluster centers. Each letter or digit with sufficient samples is split by hand count and source order. The last fifth is withheld. Of 4,825 held-out poses, 3,835 were classified correctly, 320 incorrectly and 670 rejected. The split does not establish independence across signers. Repeated frames, moving signs, lighting, dialect, camera angle and individual differences can affect accuracy. The UI waits for four consistent predictions and asks users to accept each character.
+
+The dictionary reads optional English and Hindi word indexes from [ISLRTC's iOS app](https://github.com/ISLRTC/iOSApp/tree/8a20cf3b5f74af1d15be060697f444b54048e626/assets/data/words_json). It links to or embeds the publisher's YouTube videos on user action. Search terms include aliases. Playback order follows the input text. Missing signs are marked.

@@ -19,7 +19,7 @@ const assert = require("node:assert/strict");
     const errors = [];
     for (const p of [page, guest]) {
       p.on("pageerror", (e) => errors.push(e.message));
-      p.setDefaultTimeout(6000);
+      p.setDefaultTimeout(process.env.LIVE ? 35000 : 6000);
       await p.goto(url);
       assert(
         await p.evaluate(
@@ -73,6 +73,7 @@ const assert = require("node:assert/strict");
       ctx.drawImage(image, 0, 0, 600, 600);
       return window.jsQR(ctx.getImageData(0, 0, 600, 600).data, 600, 600)?.data;
     });
+    assert.equal(new URL(decoded).origin, new URL(url).origin);
     assert.equal(decoded.split("#room=")[1], page.url().split("#room=")[1]);
     await page.keyboard.press("Escape");
     await guest.reload();
@@ -144,21 +145,23 @@ const assert = require("node:assert/strict");
     }
     await page.click("#end");
     await page.waitForSelector("#schedule");
-    await page.click("#schedule");
-    await page.fill("#body input[type=email]", Date.now() + "@example.org");
-    await page.fill("#body input[type=password]", "ExampleTest42!");
-    await page.getByText("Create account").click();
-    await page.getByText("Book", { exact: true }).first().click();
-    await page.getByText("Cancel booking").click();
-    await page.getByText("Cancel booking").waitFor({ state: "hidden" });
-    await page.getByText("Book", { exact: true }).first().waitFor();
-    await page.keyboard.press("Escape");
-    await page.click("#board");
-    await page.fill("#body textarea", "A test message");
-    await page.getByText("Post", { exact: true }).click();
-    await page.getByText("Remove", { exact: true }).first().click();
-    await page.getByText("A test message").waitFor({ state: "hidden" });
-    await page.keyboard.press("Escape");
+    if (!process.env.LIVE) {
+      await page.click("#schedule");
+      await page.fill("#body input[type=email]", Date.now() + "@example.org");
+      await page.fill("#body input[type=password]", "ExampleTest42!");
+      await page.getByText("Create account").click();
+      await page.getByText("Book", { exact: true }).first().click();
+      await page.getByText("Cancel booking").click();
+      await page.getByText("Cancel booking").waitFor({ state: "hidden" });
+      await page.getByText("Book", { exact: true }).first().waitFor();
+      await page.keyboard.press("Escape");
+      await page.click("#board");
+      await page.fill("#body textarea", "A test message");
+      await page.getByText("Post", { exact: true }).click();
+      await page.getByText("Remove", { exact: true }).first().click();
+      await page.getByText("A test message").waitFor({ state: "hidden" });
+      await page.keyboard.press("Escape");
+    }
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.context().setOffline(true);
     await page.reload();

@@ -2,7 +2,8 @@
 const $ = (id) => document.getElementById(id),
   modal = $("modal"),
   body = $("body");
-let token = sessionStorage.token,
+let signedIn = false,
+  demoHelp,
   demo = false,
   timer,
   room,
@@ -29,6 +30,7 @@ function safe(fn) {
     try {
       await fn(e);
     } catch (err) {
+      body.querySelector(".loading")?.remove();
       inform(err.message);
     }
   };
@@ -46,17 +48,17 @@ function show(title) {
 }
 async function api(path, data, headers = {}) {
   const res = await fetch("/api/" + path, {
+    signal: AbortSignal.timeout(20000),
     method: data ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {}),
+
       ...headers,
     },
     body: JSON.stringify(data),
   });
   if (res.status === 401) {
-    sessionStorage.removeItem("token");
-    token = null;
+    signedIn = false;
     $("account").textContent = "Sign in";
   }
   if (!res.ok) {
@@ -70,6 +72,9 @@ async function api(path, data, headers = {}) {
 const config = api("config")
   .then((c) => {
     demo = c.demo;
+    demoHelp = c.demoHelp;
+    signedIn = c.signedIn;
+    if (signedIn) $("account").textContent = "Account";
     if (demo)
       $("care").querySelector("small").textContent =
         "DEMO APPOINTMENTS • USE FICTIONAL DETAILS";
@@ -108,11 +113,20 @@ card.onpointermove = (e) => {
 };
 card.onpointerleave = () => card.removeAttribute("style");
 
+function loading(title, refreshOnly) {
+  if (refreshOnly === true) return;
+  show(title);
+  const panel = node("p", "Loading…");
+  panel.className = "loading";
+  panel.setAttribute("role", "status");
+  return panel;
+}
 async function schedule(refreshOnly = false) {
   await config;
-  if (!token) return auth(schedule);
-  const me = await api("me"),
-    slots = await api("slots");
+  if (!signedIn) return auth(schedule);
+  const panel = loading("Schedule", refreshOnly);
+  const [me, slots] = await Promise.all([api("me"), api("slots")]);
+  if (panel && (!modal.open || !panel.isConnected)) return;
   if (
     refreshOnly === true &&
     (!modal.open || $("title").textContent !== "Schedule")
@@ -132,15 +146,21 @@ async function schedule(refreshOnly = false) {
     node("p", s.service + " · " + new Date(s.start * 1000).toLocaleString(), a);
     visitControls(s, a);
     if (s.owner) node("span", s.contact || "Open", a);
-    else if (!s.interpreting && s.upcoming)
+    else if (!s.interpreting && s.upcoming) {
+      const key = crypto.randomUUID();
       button(
         s.mine ? "Cancel booking" : "Book",
         async () => {
-          await api("slots/" + s.id + (s.mine ? "/cancel" : "/book"), {});
+          await api(
+            "slots/" + s.id + (s.mine ? "/cancel" : "/book"),
+            {},
+            { "Idempotency-Key": key },
+          );
           await schedule(true);
         },
         a,
       );
+    }
   }
   if (me.staff) {
     node("h3", "Offer a slot");
@@ -171,7 +191,7 @@ async function schedule(refreshOnly = false) {
 }
 async function auth(after = auth) {
   await config;
-  if (token) {
+  if (signedIn) {
     const me = await api("me");
     show("Account");
     node("p", me.email);
@@ -191,17 +211,12 @@ async function auth(after = auth) {
     }
     button("Sign out", async () => {
       await api("logout", {});
-      sessionStorage.removeItem("token");
       location.reload();
     });
     return;
   }
   show("Welcome");
-  if (demo)
-    node(
-      "p",
-      "Demo only. Use a fictional account or try the clinic dashboard with clinic@example.org or interpreter@example.org and TryMYEAR2026!",
-    );
+  if (demo) node("p", demoHelp);
   const email = node("input", "");
   email.type = "email";
   email.placeholder = "Email";
@@ -217,14 +232,14 @@ async function auth(after = auth) {
     });
   for (const a of ["login", "register"])
     button(a === "login" ? "Sign in" : "Create account", async () => {
-      token = sessionStorage.token = (
+      signedIn = (
         await api("auth/" + a, { email: email.value, password: pw.value })
-      ).token;
+      ).signedIn;
       $("account").textContent = "Account";
       await after();
     });
 }
-if (token) $("account").textContent = "Account";
+
 $("account").onclick = safe(() => auth());
 $("schedule").onclick = safe(schedule);
 
@@ -725,10 +740,15 @@ $("sos").onclick = () => {
       "sms:" + phone.value + "?body=" + encodeURIComponent(text.value);
   });
 };
-async function board(refreshOnly = false) {
-  if (!token) return auth(board);
-  const me = await api("me");
-  const posts = await api("posts");
+async function board(refreshOnly = false, before = null) {
+  await config;
+  if (!signedIn) return auth(board);
+  const panel = loading("Community and jobs", refreshOnly);
+  const [me, posts] = await Promise.all([
+    api("me"),
+    api("posts" + (before ? "?before=" + before : "")),
+  ]);
+  if (panel && (!modal.open || !panel.isConnected)) return;
   if (
     refreshOnly === true &&
     (!modal.open || $("title").textContent !== "Community and jobs")
@@ -744,7 +764,15 @@ async function board(refreshOnly = false) {
   text.maxLength = 500;
   text.setAttribute("aria-label", text.placeholder);
   async function post(kind) {
-    await api("posts", { kind, text: text.value });
+    if (!text.value.trim() || text.disabled) return;
+    text.disabled = true;
+    const pending = node("article", "Sending… " + text.value);
+    try {
+      await api("posts", { kind, text: text.value });
+    } finally {
+      text.disabled = false;
+      pending.remove();
+    }
     await board(true);
   }
   button("Post", () => post("Community"));
@@ -768,6 +796,9 @@ async function board(refreshOnly = false) {
         card,
       );
   }
+  if (posts.length === 20)
+    button("Older posts", () => board(true, posts.at(-1).id));
+  if (before) button("Newest posts", () => board(true));
 }
 $("board").onclick = safe(board);
 if ("serviceWorker" in navigator)
@@ -804,7 +835,7 @@ async function passkey(enroll) {
   if (enroll)
     node("p", "Passkey added. Your device can verify with a biometric or PIN.");
   else {
-    token = sessionStorage.token = result.token;
+    signedIn = result.signedIn;
     $("account").textContent = "Account";
   }
 }
