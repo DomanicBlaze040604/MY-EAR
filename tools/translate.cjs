@@ -1,0 +1,118 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { fingerLetter } = require("../server/static/translate.js");
+const bank = require("../server/static/fingers.json");
+const source = process.env.SIGN_EXAMPLES;
+const samples = source
+  ? JSON.parse(require("node:fs").readFileSync(source))
+  : [];
+function hands(points) {
+  return points.map((hand) =>
+    hand.map(([x, y]) => ({ x: 0.4 + x * 0.1, y: 0.4 + y * 0.1 })),
+  );
+}
+for (const [expected, points] of samples)
+  assert.equal(fingerLetter(hands(points), bank), expected);
+assert.equal(fingerLetter([], bank), null);
+assert.equal(fingerLetter([Array(21).fill({ x: 0, y: 0 })], bank), null);
+if (samples.length)
+  console.log(samples.length, "held-out examples matched JS predictions");
+const [letter, points] = samples[0] || [
+  bank["1"][0][0],
+  [
+    Array.from({ length: 21 }, (_, i) =>
+      bank["1"][0][1].slice(2 * i, 2 * i + 2),
+    ),
+  ],
+];
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME || "/usr/bin/chromium",
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+  });
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    const url = process.env.BASE || "http://localhost:3000/";
+    await p.route("https://www.youtube-nocookie.com/**", (r) => r.abort());
+    await p.goto(url + "#translate");
+    const click = (name) =>
+      p.getByRole("button", { name, exact: true }).click();
+    const close = async () => {
+      await p.keyboard.press("Escape");
+      await p.locator("dialog").waitFor({ state: "hidden" });
+    };
+    await p.evaluate(() => {
+      window.SpeechRecognition = class {
+        start() {
+          this.onresult({
+            results: [[{ transcript: "water unknown please" }]],
+          });
+          this.onend();
+        }
+        abort() {}
+      };
+      Object.defineProperty(window, "speechSynthesis", {
+        value: {
+          speak: (u) => {
+            window.spoken = [u.text, u.lang];
+          },
+          cancel() {},
+        },
+      });
+      window.SpeechSynthesisUtterance = class {
+        constructor(text) {
+          this.text = text;
+        }
+      };
+    });
+    await click("Speech or text to ISL");
+    await click("Dictate");
+    await p.getByText("unknown · no match").waitFor();
+    await click("Play matching signs");
+    const src = new URL(await p.locator("#body iframe").getAttribute("src"));
+    assert.ok(src.pathname.endsWith("SlORjr0kUM4"));
+    assert.equal(src.searchParams.get("playlist"), "vMbLDoCayk8");
+    await close();
+    await p.click("#translate");
+    await click("Text to voice");
+    await p.getByLabel("Words to sign").fill("नमस्ते");
+    await click("Speak text");
+    assert.deepEqual(await p.evaluate(() => window.spoken), [
+      "नमस्ते",
+      "hi-IN",
+    ]);
+    await close();
+    await p.click("#spell");
+    await p.evaluate(async (landmarks) => {
+      const { GestureRecognizer } = await import(
+        "/vendor/dist/vision_bundle.mjs"
+      );
+      GestureRecognizer.createFromOptions = async () => ({
+        recognizeForVideo: () => ({ landmarks }),
+        close() {},
+      });
+    }, hands(points));
+    await click("Start camera");
+    await click("Add " + letter);
+    await click("Stop camera");
+    await click("Speak message");
+    assert.deepEqual(await p.evaluate(() => window.spoken), [letter, "en-IN"]);
+    await click("Backspace");
+    assert.equal(await p.getByLabel("Signed message").inputValue(), "");
+    await close();
+    assert.deepEqual(errors, []);
+    console.log(
+      "Sign to text to voice, speech to ISL playlist and Hindi voice passed with fixtures",
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "regions": ["bom1"],
+  "buildCommand": "python3 server/prepare.py && cp -R server/static public",
+  "outputDirectory": "public",
+  "functions": {"api/index.py": {"maxDuration": 30, "excludeFiles": "{server/static/**,public/**}"}},
+  "rewrites": [{"source": "/api/(.*)", "destination": "/api/index"}],
+  "headers": [
+    {"source": "/(.*)", "headers": [
+      {"key":"X-Content-Type-Options","value":"nosniff"},
+      {"key":"Referrer-Policy","value":"no-referrer"},
+      {"key":"X-Frame-Options","value":"DENY"},
+      {"key":"Content-Security-Policy","value":"base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"}
+    ]}
+  ]
+}

@@ -1,0 +1,8 @@
+fastapi==0.121.2
+sqlalchemy==2.0.44
+psycopg[binary]==3.2.12
+redis==7.0.1
+argon2-cffi==25.1.0
+qrcode==8.2
+email-validator==2.3.0
+webauthn==2.7.0

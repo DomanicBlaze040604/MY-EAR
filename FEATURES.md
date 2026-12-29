@@ -1,0 +1,82 @@
+# MY-EAR feature checklist
+
+[Use the free web app](https://my-ear-access.vercel.app/) · [Run locally](README.md) · [Data permissions](SOURCES.md)
+
+The website is a pilot. Use fictional information to explore care and booking flows. A browser test with a simulated camera, microphone or sensor checks the software flow only. It cannot establish accuracy, clinical safety or support on your device.
+
+## Translate
+
+[Open Translate](https://my-ear-access.vercel.app/#translate) on the web. No account required.
+
+1. **Sign to text and voice** opens an experimental ISL fingerspelling reader for A–Z and 0–9. Start the camera and hold your hands in frame. Wait for a steady suggestion, add the character, edit your message, copy it, speak it or use it in a caption room. It cannot decode unrestricted conversation. Use **Match personal signs** for your own whole phrases.
+2. **Speech or text to ISL** accepts English or Hindi dictation and typing. Choose **Load full ISLRTC index** for more matches. Try “water please” and select **Play matching signs**. The player queues the first video for each matched phrase in input order. Select individual words for alternate signs. Unknown words are flagged and skipped. YouTube access and browser playback permissions are required.
+3. **Text to voice** reads English or Hindi aloud and can convert Roman Hindi before speaking. Voice availability depends on the device.
+
+On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320 incorrect suggestions and 670 rejections. These numbers describe one dataset, without an independent signer or physical camera study. [Source and evaluation method](SOURCES.md). The browser test `tools/translate.cjs` checks the conversion flow with coordinate, dictation and voice fixtures. It verifies playlist construction without streaming the videos.
+
+## Communication
+
+| Feature | What works | Verification and limits |
+| --- | --- | --- |
+| Live captions | English (India) or Hindi mic input, interim text, final lines and typing | Browser speech fixtures. Mixed Hinglish accuracy varies by engine. |
+| Roman Hindi | Convert Roman spellings to Devanagari with 9,074 local entries | Browser and offline checks. This is transliteration. |
+| Speak replies | Hindi and English device voices, editable large text | Simulated TTS. Requires installed voices. |
+| Phrase cards | Hospital, police, travel and everyday conversation | Browser, Flutter widget and offline checks |
+| Group rooms | Create without an account, copy invitation, generate or scan QR, join by code, leave or end for all | Two browsers and API. Links grant read and write access for up to one hour. |
+| Speaker labels | Participants choose their own names | Browser. No automatic speaker identification. |
+| Vocabulary | User-defined corrections to recognized speech | Browser fixture |
+| Transcript | Latest 200 lines, speaker counts, question and action highlights, TXT and approximate SRT downloads | Browser. Rule-based highlights and arrival times. |
+| Meetings | Share audio from an authorized browser tab, including a meeting or video | Synthetic audio track. Browser support varies. No native Zoom or Meet bot or file-transcription pipeline. |
+| Classroom | Projector layout and large type | Browser |
+| Personal video calls | Two seats, invitation link, camera, mic, chat, optional shared speech captions and host termination | Two Chromium sessions with synthetic media. Requires a viable direct network path. No telephone network integration. |
+| Accessibility | Responsive layouts, contrast toggle, keyboard controls, live regions, reduced motion | Desktop and mobile viewport checks. No formal WCAG audit. |
+| 3D visualizer | Rotate, drag, change height and respond to microphone volume | Browser |
+| Offline | Cached web shell, phrase cards and local Hindi lookup after first load | Browser offline reload. Live sessions require connectivity. |
+
+## Signs and learning
+
+| Feature | What works | Verification and limits |
+| --- | --- | --- |
+| ISL lookup | Hindi or English typing, dictation or caption lookup, multiword matching, related terms and embedded ISLRTC videos | Core links and optional external index. 16,181 normalized search terms observed, including aliases. External videos can change. |
+| Camera gestures | Seven MediaPipe shortcuts, editable text and speech | Model startup with simulated camera. The shortcuts are separate from ISL. |
+| Personal signs | Record hand motion, compare a new example, replay landmarks, review text and speak | Synthetic motion tests. In-memory examples. No full ISL interpretation or signing avatar. |
+| Courses and lectures | ISLRTC self-paced lessons and NCERT video links, local short lessons on implants, care, ISL and interpreters | Browser. Externally hosted lessons depend on publishers. |
+| Games | Lesson quizzes, vocabulary matching, scores, local progress and reset | Browser |
+| Speech practice | Example pronunciation, short recording and playback for comparison | Simulated microphone. Self-guided practice only. |
+
+## Care, safety and devices
+
+| Feature | What works | Verification and limits |
+| --- | --- | --- |
+| Scheduling | Staff publish audiology, ISL, combined or hearing aid review slots. Members book, cancel and download a FHIR R4 appointment | API, browser and concurrency guards. The public service has no seeded providers. |
+| Interpreter-assisted visits | Provider assigns a verified interpreter. Patient, provider and interpreter join a scheduled WebRTC visit with chat, mute, captions and revocation | Three browsers with synthetic media. No staffed relay service or guaranteed connectivity. |
+| Health history | Passphrase-encrypted local notes, lock, delete or erase | Browser. No cloud medical record or recovery if the key is lost. |
+| Listening check | Left and right headphone tones and responses | Browser. Uncalibrated, no diagnosis. |
+| Tinnitus support | Adjustable, timed masking noise | Browser. No treatment claims. |
+| Battery | Read standard Bluetooth Battery Service on compatible devices | Simulated Bluetooth. No manufacturer fitting or tuning API. |
+| Find hearing aid | Save, reopen in maps and forget a phone location | Simulated geolocation. Manual bookmark only. |
+| Sound alerts | Adjustable volume threshold, meter, visual cue, vibration and optional browser notification | Synthetic mic. Foreground only. No hazard classification. A watch might mirror phone notifications. |
+| Impact check-in | Motion threshold, vibration, dismiss and SOS draft | Synthetic acceleration. Cannot reliably detect falls. |
+| Emergency | Editable SMS with optional current location, open 112 dialler, saved contact in Flutter | Simulated location. No automatic dispatch or test calls. |
+| Public resources | UDID, myScheme and National Career Service links | Link targets checked. Applications stay on official sites. |
+
+## Accounts, community and operations
+
+| Feature | What works | Verification and limits |
+| --- | --- | --- |
+| Accounts | Register, sign in, sign out, add or revoke passkeys, device PIN or biometrics through WebAuthn | API plus virtual authenticator. Email verification and account recovery are absent. |
+| Community | Post, read, paginate and remove own messages | API and browser. Admin can remove posts. |
+| Jobs | Staff publish openings and members browse them, plus the NCS link | Role tests. No recruiting or placement service. |
+| Clinic and admin | Staff schedule, see bookings on their own slots, assign interpreters and publish jobs. Admin sees account and booking totals. | API and browser. No enterprise tenant provisioning. |
+| Mobile | Flutter captions, speech, phrase cards, SOS, trusted contact, server selection, caption rooms, web handoff | Two widget tests and analysis. No store release. Other tools run in the web app. |
+| Infrastructure | Vercel FastAPI and static CDN, Supabase PostgreSQL, expiry jobs and private daily snapshots, Redis in Compose | [Deployment and recovery](ops/README.md). No paid services or subscriptions. |
+
+## Outstanding integrations
+
+Full ISL sentence recognition and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, uploaded-video subtitles, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, native watch apps, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
+
+## Evidence
+
+* `server/test_api.py` exercises rooms, expiry, privacy, replay protection, booking, roles, call credentials, signaling and revocation on demo, PostgreSQL with Redis, and PostgreSQL with shared expiring state.
+* `tools/browser.cjs`, `family.cjs`, `visit.cjs`, `daily.cjs`, `device.cjs` and `signs.cjs` contain the browser and motion checks. Use `LIVE=1` with the browser suite to omit demo bookings and community writes.
+* `tools/test_bhashini.py` uses a mock. Flutter tests live under `client/test`.

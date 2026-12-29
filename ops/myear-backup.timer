@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily MY-EAR archive
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target
