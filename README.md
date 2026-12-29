@@ -1,99 +1,532 @@
 # MY-EAR
 
-[Open the web app](https://my-ear-access.vercel.app/) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [All features and test limits](FEATURES.md) · [Deployment and recovery](ops/README.md)
+**Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
-Choose **Translate** for experimental camera fingerspelling to editable text and speech, spoken Hindi or English to ISLRTC word videos, or text to voice. The camera model recognizes individual letters and digits. Check each suggestion. Full-sentence ISL interpretation still requires an interpreter.
+[Open MY-EAR](https://my-ear-access.vercel.app/) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
 
-Free Hindi and English communication tools. The working mobile project lives in [client](client) and the API and website in [server](server). The repository root retains the earlier experimental Flutter sources for comparison. Run Flutter commands inside client.
+Start a shared caption room, type a reply to speak aloud, fingerspell a message or look up Indian Sign Language (ISL) videos. These tools work without an account. Sign in for appointments and the community board. **There are no payments, subscriptions or paid tiers.**
 
-## How the full stack works
+[![MY-EAR home page with Start a room, Join room and Translate beside a sample conversation in Hindi and English](docs/my-ear-web.png)](https://my-ear-access.vercel.app/)
 
-The public deployment runs FastAPI on Vercel and uses Supabase PostgreSQL in Mumbai. It stores short-lived state in a private PostgreSQL table with expiry jobs. The Compose setup below uses Redis for the same purpose. No payment, trial or subscription is required. Personal video calls use a one-hour guest invitation. For clinical visits a verified operator must first offer a slot.
+> [!IMPORTANT]
+> MY-EAR is a public pilot. Use fictional details for care and booking demonstrations. Confirm important messages with the speaker or a qualified interpreter. A listening exercise cannot diagnose hearing loss. Motion and volume cues cannot reliably detect danger. An SOS draft requires you to send the message or place the call.
 
-The browser and mobile app send JSON over HTTP to FastAPI. The server owns database access. Use HTTPS outside localhost. No database credentials belong in a browser, APK or mobile build.
+## Find your way
+
+| I want to… | Go to |
+| --- | --- |
+| Try the new translator | [Translate step by step](#translate-step-by-step) · [Recognition results](#how-the-camera-reader-works) |
+| Join a conversation | [Caption rooms](#caption-rooms) · [Video calls and appointments](#video-calls-and-appointments) |
+| See what the app covers | [Feature guide](#feature-guide) · [Language support](#language-support) · [Remaining work](#remaining-work) |
+| Understand the implementation | [Architecture](#architecture) · [Languages and libraries](#languages-and-libraries) · [Repository map](#repository-map) |
+| Understand data collection | [Data and retention](#data-and-retention) · [Security and permissions](#security-and-permissions) |
+| Run or extend MY-EAR | [Local demo](#local-demo) · [Docker Compose](#docker-compose) · [Flutter](#flutter) · [API reference](#api-reference) |
+| Test or operate the service | [Verification](#verification) · [Deployment and recovery](#deployment-and-recovery) · [Troubleshooting](#troubleshooting) · [Sources and contributions](#sources-and-contributions) |
+
+## Translate step by step
+
+Open [Translate](https://my-ear-access.vercel.app/#translate) or select **Translate** on the home page. Choose the direction you need.
+
+### Sign to text and voice
+
+1. Select **Sign to text and voice** and **Start camera**. Allow camera access. Keep your hands well lit and fully in the frame.
+2. Hold one ISL letter or digit steady. The reader waits for four consistent suggestions. If the pose is unclear, adjust your position or lighting.
+3. Choose **Add** for the suggested character. Repeat to spell a message. Use **Space**, **Backspace** or the editable text box to correct it.
+4. Choose **Speak message**, **Copy text** or **Show as signs**. In a caption room, **Sign a reply** also lets you move the text into the message field for review before sending.
+5. Select **Stop camera** or close the panel. Image processing runs on the device.
+
+The reader covers **A–Z and 0–9** as individual hand shapes. A static pose can lose meaning conveyed by movement, facial expression, body position or context. Full conversational signing still needs a fluent signer or interpreter.
+
+### Speech or text to ISL
+
+1. Select **Speech or text to ISL**. Type `water please` or `पानी कृपया`. For audio input, select English or Hindi, choose **Dictate** and grant microphone access.
+2. Inspect the recognized words. **Roman → हिन्दी** converts known Roman Hindi spellings. **Load full ISLRTC index** requests the extended Hindi and English indexes from GitHub.
+3. Review the matches. A phrase can have several sign variants. Select a word to view an individual entry, or choose **Play matching signs** to queue the first video for each match, up to 30 matches.
+4. Check every skipped word. Unknown terms are marked. The sequence follows the input word order and does not apply ISL grammar. If the embedded player stalls, choose **Watch on YouTube**.
+
+The embedded videos come from the **Indian Sign Language Research and Training Centre (ISLRTC)**. The extended lookup produced **16,181 normalized search terms** in testing. This includes aliases and variants. Several terms can point to one sign. Video availability, network access and browser playback settings affect the result.
+
+### Text to voice
+
+Choose **Text to voice**, enter a message and select **Speak text**. Try `नमस्ते` or `Please write that down.` Choose **Stop voice** to interrupt playback. The web app requests a Hindi voice when it detects Devanagari and an Indian English voice otherwise. The device decides which voices are available.
+
+### Personal signs and gesture shortcuts
+
+| Tool | How to use it | What it recognizes |
+| --- | --- | --- |
+| **Match personal signs** | Enter a phrase, record a two-second example and repeat it with **Match sign**. Review the text before **Speak reply**. Replay or remove examples. | Your own movements. The app compares one or two hands over time using dynamic time warping. Up to 20 examples stay in memory until the panel closes. |
+| **Gesture shortcuts** | Hold a pose until a message appears. Edit the reply before speaking it. | Seven preset shortcuts, including thumbs up, open palm and pointing up. Their meanings are app conventions, separate from the ISL dictionary. |
+
+## Caption rooms
+
+**Try a two-person conversation with two browsers.** Ask everyone before sharing speech or exporting a transcript.
+
+1. The host selects **Start a room** and **Invite with QR**. Share the QR code or copy the private invitation link.
+2. The other person opens the link or selects **Join room** and scans the QR or pastes the code. Each person enters a name. Labels are self-reported.
+3. Choose **English (India)** or **हिन्दी** and **Start mic**, or type a message and choose **Send**. The browser shows interim speech locally and posts finalized lines automatically. Flutter lets the speaker review text before posting.
+4. Under **Custom vocabulary**, enter one literal replacement per line, such as `my ear=MY-EAR`. These corrections apply to finalized web speech results. Use **Roman → हिन्दी** on a typed reply to convert `namaste` to `नमस्ते`.
+5. Select **Large type** or **Classroom view** for a shared display. **Look up signs** uses your draft or the latest line. **Sign a reply** opens the camera reader.
+6. **Highlights** counts lines and speaker names and extracts recent questions or possible actions using keyword rules. **Save text** exports TXT. **Save SRT** exports approximate subtitle timings based on message arrival.
+7. **Leave** exits one device. The host can select **End for all** to remove the shared history. Exported copies remain on the recipients’ devices.
+
+Anyone with the link can read and post to the room. The room expires **one hour after creation** and keeps at most **200 lines**. The host key stays in that browser tab's session storage. Keep the original tab available if you need to end the room early.
+
+**For meetings or videos**, choose **Caption a tab** in a compatible desktop browser. Select the tab and include its audio. Confirm which input is being transcribed. Older browsers may fall back to the microphone. This workflow requires permission from participants and does not install a Zoom or Google Meet bot.
+
+## Video calls and appointments
+
+| | Personal call | Scheduled visit |
+| --- | --- | --- |
+| Start | **Tools → Captioned video call** | **Clinics → Open schedule** |
+| Access | Host and one guest with a private link | Signed-in patient, slot owner and optionally an assigned interpreter |
+| Time | Invitation expires after one hour | From 15 minutes before the scheduled time until one hour after it starts. The local demo relaxes the time window. |
+| Controls | Camera, microphone, typed chat, optional shared captions, leave or end for both | Camera, microphone, chat, optional captions, leave and appointment management |
+
+**Personal call.** Share the guest link with one trusted person. Someone else with the link can take a vacant guest seat. Verify who joined before speaking. Each person starts their own camera and can opt in to sharing finalized captions. Use **End call for both** to invalidate the invitation.
+
+**Appointment.** A staff member offers a future slot for audiology, an ISL interpreter, audiology with ISL or a hearing aid fitting review. A member books the slot and shares their email address with its owner. The member can cancel before the start or download a minimal FHIR R4 Appointment JSON file. The file contains appointment details and no clinical observations.
+
+**Interpreter.** For an ISL booking, the provider can assign a separate staff account before the appointment. A change invalidates the previous connection and participants must rejoin. The public app does not supply clinicians or interpreters on demand. An empty schedule means no matching openings are available.
+
+Both call types use WebRTC. Peers may learn each other's network addresses. Media and chat travel between peers. MY-EAR does not record the call. A speech provider may process audio when captions are enabled. A direct connection can fail on restrictive networks because the hosted pilot has no dedicated TURN relay.
+
+## Feature guide
+
+| Area | Available today | Important limit |
+| --- | --- | --- |
+| [Communication tools](https://my-ear-access.vercel.app/#tools) | Large editable Hindi and English phrase cards for hospital, police, travel and everyday situations | Voice playback depends on installed voices. |
+| Sound alerts | Foreground volume meter, adjustable threshold, screen highlight, vibration and optional phone notifications | Measures loudness only. A paired watch may mirror notifications. |
+| Emergency help | Editable SMS, optional current location and a link to open India's 112 dialler. Flutter can save a trusted contact. | The user confirms sending or dialling. No automatic dispatch. |
+| [Learning](https://my-ear-access.vercel.app/#learn) | ISLRTC video lookup, self-paced course links and NCERT books in ISL | External materials require internet access. |
+| Lessons and games | Short lessons about cochlear implants, device care, ISL and working with interpreters. Quizzes, word matching, scores and progress reset. | Progress stays in the browser. |
+| [Speech practice](https://my-ear-access.vercel.app/#health) | Hear an example, record up to 15 seconds and compare playback | Self-guided practice without clinical scoring. |
+| Health journal | Date and encrypt local notes, lock, remove entries or erase the journal | No cloud sync or passphrase recovery. Use fictional entries in the pilot. |
+| Listening and masking | Left and right headphone tone exercises and timed background noise | Uncalibrated exercises. Keep listening levels comfortable. |
+| Motion check-in | Foreground impact cue, vibration, dismiss and SOS draft | Device motion permission is required. A dropped phone can trigger a cue. |
+| [Hearing aid support](https://my-ear-access.vercel.app/#care) | Read a compatible Bluetooth Battery Service, save a phone location, reopen it in maps or forget it, and request a fitting review | A bookmark cannot locate a moving device. The app cannot change hearing aid settings. |
+| Community and jobs | Members browse and post discussions. Staff publish jobs. Authors and admins can remove posts. | Members can read posted information. Keep personal and medical details private. |
+| Public services | [National Career Service](https://www.ncs.gov.in/), [UDID](https://www.swavlambancard.gov.in/) and [myScheme](https://www.myscheme.gov.in/) | Applications and eligibility decisions remain with the official services. |
+| Accessibility and visuals | Contrast toggle, larger captions, keyboard controls, live regions, reduced-motion styles and a draggable 3D sound visualization with optional mic input | Formal WCAG evaluation and assistive technology studies remain open. |
+| Accounts and admin | Email and password, passkeys, staff scheduling, job publishing and admin account and booking counts | Counts include test activity and are unsuitable as evidence of traction. |
+
+## Language support
+
+| Input or output | Implementation |
+| --- | --- |
+| Hindi and Indian English speech | Browser speech recognition or the mobile operating system's speech service. Choose one language at a time. Mixed Hinglish accuracy varies. |
+| Roman Hindi | A local 9,074-entry spelling lookup built from selected AI4Bharat Aksharantar pairs and common spellings. Unrecognized words stay unchanged. Transliteration changes the writing system and preserves the original words. |
+| Spoken replies | Browser speech synthesis or Flutter text-to-speech. Check the voice packs available on the device. |
+| Indian Sign Language | Character suggestions, personal motion matching and dictionary video lookup are separate tools. No continuous ISL interpretation or signing avatar. |
+| Interface | Primarily English, with Hindi input, captions, examples and phrase choices. Full interface localization remains open. |
+
+**Offline use.** After a successful first load, the [service worker](server/static/sw.js) caches the page, scripts, styles, illustrations and local Hindi dictionary. Try opening phrase cards after disconnecting. Rooms, sign-in, visits, the board and external videos need connectivity. Camera model files, the full ISLRTC index and remote speech services are outside the offline guarantee.
+
+## Architecture
+
+One FastAPI application serves the web and mobile clients. The web app uses the same origin for pages and API requests. The Flutter client can work independently for local tasks and connect over HTTPS for group rooms. Only the API connects to the database.
 
 ```mermaid
-flowchart TD
-    B["Web app · tools, accounts, bookings, board"] -->|JSON| A["FastAPI · /api"]
-    F["Flutter · shared rooms"] -->|JSON| A
-    F --> L["Device · offline cards, speech, SOS draft"]
-    A -->|SQLAlchemy| D[("PostgreSQL · users, slots, posts")]
-    A --> R[("Redis · sessions, rooms, rate limits")]
-    A -->|serves| W["Web assets · HTML, CSS, JS, models"]
+flowchart TB
+    Web["Browser · desktop or mobile"]
+    Phone["Flutter · Android or iOS"]
+    Local["Local processing · hand tracking, journal, phrase cards"]
+    RTC["WebRTC peers · audio, video, chat"]
+    External["Optional services · speech provider, ISLRTC index, YouTube"]
+    API["FastAPI · JSON under /api"]
+    DB[("PostgreSQL · durable records")]
+    Cache[("Shared temporary state")]
+    Web --> Local
+    Web <--> RTC
+    Web --> External
+    Web -->|HTTPS| API
+    Phone -->|Room requests| API
+    Phone -->|Open web tools| Web
+    API -->|SQLAlchemy| DB
+    API --> Cache
+    Cache --> Hosted["Hosted · PostgreSQL with expiry jobs"]
+    Cache --> Self["Compose · Redis"]
 ```
 
-| Data | Full stack | Local demo | Retention |
+| Environment | Web and API | Durable records | Temporary state |
 | --- | --- | --- | --- |
-| Email, Argon2 password hash and role | PostgreSQL users | SQLite users | Until removed by an operator |
-| Schedule, provider and reservation | PostgreSQL slots | SQLite slots | Cancelling clears the patient reference. Past rows remain. |
-| Community messages and jobs | PostgreSQL posts | SQLite posts | Author or admin can remove a post |
-| Session token digest and account ID | Redis | In-process FakeRedis | Up to 24 hours or logout |
-| Room owner key, captions and speaker labels | Redis | In-process FakeRedis | One hour from creation or until the host ends the room |
-| Trusted phone number | Flutter preferences | Same | Until cleared on device |
+| Public pilot | Vercel static files and Python function | Supabase PostgreSQL in Mumbai, private schema | PostgreSQL rows with expiry checks and scheduled cleanup |
+| Self-hosted | Docker Compose and Uvicorn | PostgreSQL 16 in the `data` volume | Redis 7 with persistence disabled |
+| Local demo | Single Uvicorn process | SQLite file | In-process FakeRedis |
 
-PostgreSQL stores data in the Compose volume named **data**. Redis persistence is disabled in Compose, so restarting Redis clears rooms and sessions. Restarting the API alone preserves them if Redis stays up. In demo mode the SQLite database is **demo.db** in the server process's working directory. Restarting the demo clears its in-memory rooms and sessions. The two modes have independent accounts and data. There is no automatic synchronization.
+The environments have independent accounts and content. Restarting the demo clears active rooms and sessions. Restarting Redis does the same in Compose. Several API instances can share the same database and temporary store. The single-process demo cannot share its in-memory state across workers.
 
-### A conversation from start to finish
+### How a caption reaches another person
 
-1. The host calls `POST /api/rooms`. The server creates a random invitation and a separate owner key. The QR contains the invitation in a URL fragment. Treat the link as private.
-2. A participant accepts the invitation. Their browser or device turns speech into text. The browser sends finalized lines, while Flutter lets the speaker review the text first. `POST /api/say` sends the name and message. MY-EAR does not store microphone audio. The speech provider may process it online.
-3. Clients poll `POST /api/read` about every one to two seconds. The server returns the latest 200 lines. Highlights and exports are generated in the browser. `POST /api/end` requires the owner key.
-4. Booking and posting use a separate account flow. `POST /api/auth/register` or `POST /api/auth/login` sets an HttpOnly session cookie. Only the current patient can cancel their booking. A conditional SQL update protects against double-booking. Staff can publish jobs and appointments. Admins also see counts at `GET /api/metrics`.
-
-The [API implementation](server/main.py) defines the tables and routes. Local demo and Compose create missing tables on startup. The hosted service requires the explicit SQL migrations in ops. Existing installations need explicit migrations for future schema changes.
-
-## Try the website
-
-Use Python 3.12. Run these commands from the repository root.
-
-```sh
-python -m venv .venv
-. .venv/bin/activate
-pip install -r server/requirements.txt pytest
-python server/prepare.py
-uvicorn --app-dir server demo:app --port 3000
+```mermaid
+sequenceDiagram
+    participant H as Host
+    participant A as FastAPI
+    participant S as Temporary store
+    participant G as Guest
+    H->>A: Create room
+    A->>S: Save owner key with one-hour expiry
+    A-->>H: Room code and separate owner key
+    H-->>G: Share invitation link or QR
+    G->>A: Send speaker name and final text
+    A->>S: Append line and retain the latest 200
+    H->>A: Poll for room lines
+    A->>S: Check room and read history
+    A-->>H: Speaker, text and timestamp
+    H->>A: End room with owner key
+    A->>S: Remove room and lines
 ```
 
-Open http://localhost:3000. The first preparation downloads checksum-verified MediaPipe and jsQR assets. Use HTTPS for remote access to cameras and microphones. Set PUBLIC_URL to the externally reachable address ending in / for remote QR invitations.
+The code travels in a URL fragment such as `#room=…`. The clients submit it in JSON and poll about every one to two seconds. The API receives finalized text. The browser generates highlights and exports. Calls use a separate signaling queue to negotiate WebRTC connections.
 
-* Choose **Start a room**. Invite a second browser with the QR code or the copied link. Each device supplies its own speaker name. Type or use a compatible browser's speech recognizer. Choose English (India) or Hindi. Try typing “namaste” and pressing **Roman → हिन्दी**. Only explicit text or finalized speech is shared.
-* Use large type, custom corrections, question and action highlights, TXT or approximate SRT export. These subtitles use message arrival times relative to the first line. Room owners can delete the shared history with **End for all**. Anyone with the link can read and write. Redis keeps the latest 200 lines for at most an hour. Exported copies are outside the host's control.
-* Try phrase cards offline after an initial load. Device voices and speech recognition depend on browser support and may use a network provider. Sound cues use foreground volume only. The interactive 3D waveform, QR scanner and seven gesture shortcuts process media locally. Gesture messages require review before speech.
-* In local demo mode use fictional details only. Sign up with a test email and a password of 10 or more characters. Reserve and cancel a slot, share community messages or draft an SOS. SMS transmission and emergency calls require confirmation on a suitable phone.
-* In a separate private browser, sign in as **clinic@example.org** with **TryMYEAR2026!** for demo admin counts, scheduling and job publishing. This demo account is shared. Slots are fictional and no provider is contacted.
+### How the camera reader works
 
-## Run the full stack with Docker Compose
+1. [MediaPipe](server/prepare.py) runs in the browser and identifies landmarks on up to two hands. The [reader](server/static/translate.js) expresses each hand relative to its wrist and normalizes for size.
+2. The reader checks mirrored orientations and hand order against [learned cluster centers](server/static/fingers.json). It rejects distant or ambiguous candidates.
+3. Four consistent predictions produce a suggestion. The user confirms each character before it enters the message.
+4. The [training script](tools/fingerspell.py) groups examples by label and hand count, withholds the last fifth in source order and trains K-means on the rest. Raw photographs are absent from the app.
 
-On first setup, create a private .env file. Choose an operator email you control. The following Bash example refuses to overwrite an existing .env file. Save the generated credentials securely and use the same file for later starts.
+| Result on held-out hand poses | Count | Share of all examples |
+| --- | ---: | ---: |
+| Correct suggestion | 3,835 | 79.5% |
+| Incorrect suggestion | 320 | 6.6% |
+| No suggestion | 670 | 13.9% |
+| **Total** | **4,825** | **100%** |
 
-```sh
+This evaluates stored coordinates from one dataset. The split does not establish performance on new signers or live cameras. Lighting, framing, hand movement and regional variation matter. See [sources, consent limits and reproduction steps](SOURCES.md).
+
+## Languages and libraries
+
+| Layer | Language and tools | Responsibility |
+| --- | --- | --- |
+| Web UI | HTML, CSS, JavaScript, Canvas, Web Audio | Accessible controls, responsive layouts, captions, visualizations and local exercises |
+| Browser capabilities | Web Speech, MediaDevices, WebRTC, WebAuthn, Web Crypto, Web Bluetooth, service workers | Speech, camera, calls, authentication, encrypted notes, compatible devices and offline assets |
+| Camera and QR | MediaPipe Tasks Vision, WebAssembly, jsQR, Python qrcode | Hand tracking, invitation scanning and SVG generation |
+| Mobile | Dart 3.9-compatible project, Flutter 3.35.7 in CI | Native views, offline phrases, speech services, HTTP rooms, QR invitations and phone actions |
+| API | Python 3.12, FastAPI, Pydantic, Uvicorn | Validation, permissions, scheduling, sessions and signaling |
+| Persistence | SQL, PostgreSQL, SQLAlchemy, psycopg, Redis, SQLite | Relational records, booking transactions, expiry, rate limits and demo storage |
+| Model preparation | Python, NumPy, scikit-learn | Build the optional fingerspelling model offline. Training packages are unnecessary for serving the app. |
+| Delivery and tests | Docker Compose, Vercel, Supabase, GitHub Actions, pytest, Playwright, Flutter Test | Packaging, database setup, API integration, browser and widget tests |
+
+Exact dependencies live in [server/requirements.txt](server/requirements.txt), [the hosted requirements](requirements.txt), [client/pubspec.yaml](client/pubspec.yaml) and [client/pubspec.lock](client/pubspec.lock).
+
+## Repository map
+
+| Path | Start here for |
+| --- | --- |
+| [client/lib/main.dart](client/lib/main.dart) · [client/test](client/test) | Active Flutter entry point and widget tests. Run Flutter commands inside `client/`. The older root Flutter prototype is retained for reference. |
+| [server/main.py](server/main.py) · [server/pgcache.py](server/pgcache.py) | API routes, authentication, SQLAlchemy models and shared PostgreSQL temporary storage |
+| [server/demo.py](server/demo.py) · [server/prepare.py](server/prepare.py) | Isolated demo and pinned browser asset downloads |
+| [index.html](server/static/index.html) · [style.css](server/static/style.css) · [app.js](server/static/app.js) | Web page, styles, rooms, accounts, alerts, schedule and community |
+| [translate.js](server/static/translate.js) · [signs.js](server/static/signs.js) | Camera spelling, speech output, dictionary search and video selection |
+| [camera.js](server/static/camera.js) · [motion.js](server/static/motion.js) | QR recognition, gesture shortcuts and personal motion templates |
+| [visit.js](server/static/visit.js) · [wellness.js](server/static/wellness.js) · [practice.js](server/static/practice.js) | Calls, appointments, device support, journal, hearing exercises, lessons and games |
+| [api/index.py](api/index.py) · [vercel.json](vercel.json) | Serverless entry point, routing, headers and static build |
+| [compose.yaml](compose.yaml) · [server/Dockerfile](server/Dockerfile) · [ops](ops) | Self-hosting, SQL migrations, recovery and latency reporting |
+| [server/test_api.py](server/test_api.py) · [tools](tools) · [CI workflow](.github/workflows/access.yml) | API tests, browser suites, source preparation and automated checks |
+| [FEATURES.md](FEATURES.md) · [SOURCES.md](SOURCES.md) · [PILOT.md](PILOT.md) | Evidence by feature, permissions, pilot assumptions and evaluation goals |
+
+## Data and retention
+
+| Record | Where it lives | Contents and lifecycle |
+| --- | --- | --- |
+| `users` | Application database | Email, Argon2id password hash and role. Operator-managed removal. |
+| `passkeys` | Application database | Credential identifier, owner, public key and counter. Users can revoke all enrolled passkeys. Biometrics stay with the authenticator. |
+| `slots` and `visits` | Application database | Provider, service, time, patient, participant assignment and signaling key. Cancellation clears the patient and deletes the visit. Past appointments can remain. |
+| `booking_requests` | Application database | Request digest, slot, action and time. Hosted cleanup runs hourly for entries older than a day. Other modes prune periodically during booking requests. |
+| `posts` | Application database | Author, type, text and time. The author or an admin can remove a post. |
+| Sessions and challenges | Temporary store | Hashed session token mapped to account for up to 24 hours or logout. Passkey challenges are single-use and expire after two minutes. |
+| Rooms and calls | Temporary store | Room messages, owner keys and call invitations expire within one hour. Participant presence lasts 15 seconds between refreshes. Signaling queues hold up to 100 messages for 20 seconds. |
+| Journal | Browser local storage | AES-256-GCM encrypted notes. A separate passphrase of at least 12 characters derives the key with PBKDF2. Losing it or clearing site data can make notes unrecoverable. |
+| Other device data | Browser storage or Flutter preferences | Contrast, lesson progress, optional saved location and mobile preferences such as trusted contact and server address. These are separate from the encrypted journal. |
+| Exports and media | User device | Downloaded TXT, SRT and appointment files remain until deleted. Personal sign examples disappear when the panel closes. Call media is not saved by the API. |
+
+Daily hosted recovery snapshots can retain older database records for up to seven days. Temporary state and local journal data are excluded. The snapshots share the database's failure risk. See [recovery procedures](ops/README.md).
+
+### Permissions and external services
+
+| Permission | Used for | If unavailable |
+| --- | --- | --- |
+| Microphone or shared tab audio | Speech input, volume monitoring, calls and practice | Type captions or show phrase cards |
+| Camera | QR scanning, hand tracking and video calls | Paste an invitation or type a reply |
+| Location | Optional SOS location or hearing aid bookmark | Enter a meeting point manually in the message |
+| Bluetooth | Read a selected device's battery | Check the manufacturer's app |
+| Motion, vibration and notifications | Optional foreground cues | Use the on-screen controls and independent safety equipment |
+
+Speech services may send audio to a platform provider. Loading the extended index contacts GitHub. Playing an ISL video contacts YouTube. Opening a saved map location sends the coordinates to the map service. Ask participants before capturing, captioning or sharing a conversation.
+
+## Security and permissions
+
+| Role | Access |
+| --- | --- |
+| Visitor | Public tools, caption rooms with an invitation and personal calls with a valid key |
+| Member | Own account and passkeys, scheduling, own bookings, community reading and posting |
+| Staff | Member access plus opening slots, managing their own appointments, publishing jobs and joining assigned visits |
+| Admin | Staff access plus aggregate counts and moderation of other users' posts |
+
+- Registration creates members. Verify identity and account control outside the app before granting staff privileges. Email ownership verification and account recovery are outstanding.
+- The API uses a `myear` cookie with `HttpOnly`, `SameSite=Lax` and `Secure` outside local demo mode. Logout invalidates the server-side session. POST requests check browser origin and cross-site metadata when supplied.
+- The hosted database uses a private schema, row-level security and restricted grants. FastAPI checks each user's role and record access. Only the server needs database credentials.
+- SQLAlchemy uses bound values. A conditional database update protects against competing bookings. Repeated requests with the same idempotency key can safely return the earlier result.
+- Selected endpoints have per-IP limits. Storage failures trigger a three-second pause on the affected API instance. The normal API client has a 20-second timeout. Request logs use route templates, status, elapsed time and a request ID.
+- Never commit passwords, full database URLs, API tokens, user records, backup passphrases or personal recordings. Keep secrets in the hosting provider's secret settings or a protected, ignored local `.env` file. Treat room and call invitations as private.
+
+## Local demo
+
+Use Git, Python 3.12 with `venv` and pip, and a current browser. The following examples use Bash. Start in a new checkout. Run later commands from the repository root unless a section changes directories.
+
+```bash
+git clone https://github.com/DomanicBlaze040604/MY-EAR.git
+cd MY-EAR
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r server/requirements.txt pytest
+python server/prepare.py
+python -m uvicorn --app-dir server demo:app --host 127.0.0.1 --port 3000
+```
+
+Open [localhost:3000](http://localhost:3000/). The preparation step downloads checksum-verified MediaPipe, WebAssembly, model and jsQR assets. It needs internet access. The demo creates `demo.db` in the working directory and uses a single process. Keep it bound to localhost.
+
+### Try a three-person appointment
+
+Use three separate browser profiles. Tabs in the same profile normally share a session cookie. The demo credentials below are public fixtures for `demo:app` only. Never reuse these passwords anywhere else.
+
+| Profile | Local login | Steps |
+| --- | --- | --- |
+| Member | Create a fictional member account with a password of 10–128 characters | Open the schedule, book **Audiology + ISL** and optionally download the appointment. |
+| Clinic | `clinic@example.org` with `TryMYEAR2026!` | Open the booked slot and assign the interpreter email below. |
+| Interpreter | `interpreter@example.org` with `TryMYEAR2026!` | Open the assigned appointment and select **Join visit**. |
+
+Refresh the schedule in each profile and join from the booking. Camera and microphone access are real, even with fictional accounts. Try chat, captions and mute. Leave the visit and cancel the future booking as the member. Use **Ctrl+C** in the terminal to stop the server.
+
+## Docker Compose
+
+Use this mode to test PostgreSQL and Redis together. Install Docker with Compose v2 and OpenSSL. On first setup, use the following in Bash to create a private `.env` without replacing an existing file. Choose an operator email you control.
+
+```bash
 (
   set -euC
   umask 077
+  read -r -p 'Operator email: ' operator_email
+  test -n "$operator_email"
   printf 'DB_PASSWORD=%s\nADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' \
-    "$(openssl rand -hex 24)" "operator@example.org" "$(openssl rand -hex 24)" > .env
+    "$(openssl rand -hex 24)" "$operator_email" "$(openssl rand -hex 24)" > .env
 )
+```
+
+Store the generated credentials securely. Keep the same database password for the existing volume. The initial admin password creates the account on first startup. Editing it later does not rotate an existing account's password.
+
+```bash
+docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 curl -fsS http://localhost:8090/api/config
-```
-
-The configuration endpoint should include `"demo":false`. Open http://localhost:8090 and sign in with the operator email and generated admin password. Create a slot, register a separate test account in a private browser, then book the slot. The operator sees the booking and contact email. There are no seeded demo users in this mode. Changing the bootstrap password in .env does not rotate existing credentials.
-
-Check persistence without printing personal information or caption content.
-
-```sh
-docker compose exec postgres psql -U postgres -c 'SELECT count(*) AS accounts FROM users;'
-docker compose exec postgres psql -U postgres -c 'SELECT count(patient) AS bookings FROM slots;'
 docker compose exec redis redis-cli ping
-docker compose logs --tail=30 api
+docker compose exec postgres psql -U postgres -d postgres -c 'SELECT count(*) FROM users;'
 ```
 
-Use `docker compose stop` to stop the services and `docker compose up -d` to resume. Preserve the PostgreSQL volume. For an externally reachable installation set PUBLIC_URL to the HTTPS origin ending in / and configure a TLS reverse proxy. Keep the database and Redis private. Grant the staff role only to verified operators. For Flutter rooms run `flutter run --dart-define=MYEAR_URL="$MYEAR_URL"` inside client with the same HTTPS origin **without** the trailing slash. A phone's localhost points to the phone.
+Open [localhost:8090](http://localhost:8090/). Expect `"demo":false` and a Redis `PONG`. The SQL example assumes the default database name. Sign in as the operator to publish a slot. Try booking it from a separate member profile. For remote access, configure HTTPS, a trusted reverse proxy and `PUBLIC_URL`. Keep database and Redis ports private.
+
+Use `docker compose stop` to stop and `docker compose up -d` to resume. Preserve the PostgreSQL volume. A fresh local deployment creates missing tables at startup. Existing tables need explicit migrations when their structure changes.
+
+## Flutter
+
+Use Flutter **3.35.7**, an Android SDK with Java 17 or macOS with Xcode for iOS, and a connected device or emulator. The active Flutter project is [client/](client/).
+
+```bash
+cd client
+flutter doctor
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+The standalone client supports local speech input, spoken replies, offline phrase cards, trusted contact preferences, SMS drafting and opening the emergency dialler. Speech processing can still require internet access.
+
+For shared rooms, choose **Connect to server**, enter `https://my-ear-access.vercel.app` and save. A trusted self-hosted HTTPS origin also works. Omit the trailing slash. A phone's `localhost` refers to the phone itself. The **Visits**, **ISL tools** and **Daily care** actions open web features.
+
+To set a default server at build time or create a debug APK, run inside `client/`.
+
+```bash
+flutter run --dart-define=MYEAR_URL=https://my-ear-access.vercel.app
+flutter build apk --debug
+```
+
+A debug APK is for testing. Store signing, distribution and real-device checks remain separate. See [mobile instructions](client/README.md).
+
+## API reference
+
+Routes are relative to the app origin. Use JSON request bodies and same-origin cookies. The [FastAPI source](server/main.py) defines the contract. Interactive OpenAPI pages are disabled. Slot times are Unix seconds. The web UI displays local time.
+
+<details>
+<summary><strong>All endpoints, request fields and access rules</strong></summary>
+
+| Method and path | Purpose and access |
+| --- | --- |
+| `GET /api/config` | Returns `demo`, `signedIn` and optional `demoHelp`. A signed-out request alone does not prove database connectivity. |
+| `POST /api/auth/{action}` | `register` or `login` with `email` and `password`. Sets the session cookie. |
+| `GET /api/me` | Current email, admin flag and staff flag. |
+| `POST /api/logout` | Removes the server session and browser cookie. |
+| `POST /api/passkeys/enroll` | Signed-in member requests registration options and a challenge ticket. Shared demo staff cannot enroll. |
+| `POST /api/passkeys/save` | Verify the registration `ticket` and WebAuthn `credential`. |
+| `POST /api/passkeys/start` | Request authentication options and a login ticket. |
+| `POST /api/passkeys/verify` | Verify the login ticket and credential, then issue a session. |
+| `POST /api/passkeys/remove` | Revoke all stored passkeys for the signed-in account. |
+| `POST /api/rooms` | Create random `room` and `owner` keys. Share only the room invitation. |
+| `POST /api/qr` | Send `room` to receive a QR image in SVG format. |
+| `POST /api/say` | Send `room`, `speaker` (1–32 characters) and `text` (1–500 characters). |
+| `POST /api/read` | Send `room` for an array of lines containing speaker, text and time. |
+| `POST /api/end` | Send `room` and the private `X-Owner` header to end the room. |
+| `POST /api/calls` | Create separate host and guest keys for a personal call. |
+| `POST /api/calls/end` | Invalidate both keys using the host's `X-Call` header. |
+| `GET /api/slots` | Signed-in schedule filtered by availability and participant. The slot owner can see the booked member's email. |
+| `POST /api/slots` | Staff submit `provider`, `service` and `start` for a future opening within one year. |
+| `POST /api/slots/{sid}/{action}` | `book` or `cancel` a future slot. A slot owner cannot book their own opening. |
+| `POST /api/visits/{sid}/interpreter` | Provider assigns a separate staff member by email or sends a null email to remove the assignment. |
+| `POST /api/visits/{sid}/join` | Acknowledge interpreter presence with a Boolean `interpreter` value. Returns peer ID, role and ICE configuration. |
+| `POST /api/visits/{sid}/signal` | Route an offer, answer or ICE candidate with `peer`, `target`, `event` and serialized `data`. |
+| `POST /api/visits/{sid}/poll` | Refresh presence, receive peers and queued signals or leave using `peer` and `leave`. |
+| `GET /api/posts` | Signed-in users receive up to 20 posts, newest first. Pass `?before=` with the last post ID for the next page. |
+| `POST /api/posts` | Submit `kind` as `Community` or `Job` and up to 500 characters of `text`. Publishing a job requires staff access. |
+| `POST /api/posts/{pid}/remove` | Author or admin removes a post. |
+| `GET /api/metrics` | Admin-only counts of accounts and slots with a patient assigned. |
+
+Personal calls use `sid=0` and the caller's `X-Call` key for join, signal and poll. A personal call key grants no access to scheduled visits. Scheduled visits require the correct account, booking and time window.
+
+For booking and cancellation, use an `Idempotency-Key` of 16–80 letters, digits, underscores or hyphens. Reuse the same key only when retrying the same action on the same slot. Generate a fresh key for a new operation.
+
+Per-IP limits per minute are 12 password operations, 20 passkey login starts, 15 room creations, 30 QR requests, 120 caption submissions, 8 personal call creations and 8 post submissions. Shared networks can hit these limits collectively.
+
+</details>
+
+### Try the room API locally
+
+Keep the demo running and run this example in another terminal with the Python environment activated. It sends fictional text, checks what came back and closes the room without printing invitation keys.
+
+```python
+import httpx
+
+with httpx.Client(base_url="http://localhost:3000/api/", timeout=15) as api:
+    keys = api.post("rooms").raise_for_status().json()
+    room = {"room": keys["room"]}
+    try:
+        line = {**room, "speaker": "Asha", "text": "नमस्ते"}
+        api.post("say", json=line).raise_for_status()
+        lines = api.post("read", json=room).raise_for_status().json()
+        assert lines[-1]["text"] == "नमस्ते"
+        print(lines[-1]["speaker"], lines[-1]["text"])
+    finally:
+        api.post("end", json=room, headers={"X-Owner": keys["owner"]}).raise_for_status()
+    assert api.post("read", json=room).status_code == 410
+```
 
 ## Verification
 
-* Run `pytest server tools` for local API and mocked BHASHINI tests. For a fresh isolated Postgres and Redis setup see [.github/workflows/access.yml](.github/workflows/access.yml).
-* Run the browser suites listed in [the checklist](FEATURES.md), starting with `node tools/browser.cjs`, with Playwright installed, a fresh demo server running, and CHROME set to a Chromium executable. The suite uses simulated media. It never sends SMS or places calls.
-* Run `cd client && flutter pub get && flutter analyze && flutter test` with Flutter 3.35.7. See [mobile instructions](client/README.md).
-* See [source permissions](SOURCES.md) and [pilot scope](PILOT.md). This is a pilot. Do not use it to collect medical records or provide emergency monitoring.
+From the repository root with the Python environment activated, run the API and source adapter checks.
+
+```bash
+python -m pytest -q server tools
+node tools/signs.cjs
+```
+
+For browser checks, first start a fresh [local demo](#local-demo) on port 3000. In another terminal, use Node.js and npm. Linux CI also installs browser system dependencies with `--with-deps`.
+
+```bash
+npm install --no-save --package-lock=false playwright@1.56.1
+npx playwright install chromium
+export CHROME="$(node -p 'require("playwright").chromium.executablePath()')"
+export BASE=http://localhost:3000/
+for suite in translate browser visit family daily device
+do
+  node "tools/$suite.cjs" || break
+done
+```
+
+| Evidence | Scope |
+| --- | --- |
+| [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
+| [Translation](tools/translate.cjs) and [motion](tools/signs.cjs) | Character suggestions, simulated dictation and voice requests, video selection and personal sign matching |
+| [Browser flows](tools/browser.cjs) | Two viewport sizes, QR, captions, glossary corrections, classroom mode, exports, postings, booking and offline reload |
+| [Visits](tools/visit.cjs) and [personal calls](tools/family.cjs) | Two- and three-party WebRTC with synthetic media, text, captions and disconnection |
+| [Daily tools](tools/daily.cjs) and [device tests](tools/device.cjs) | Journal, lessons, voice practice, virtual passkeys, simulated location, Bluetooth, vibration and impact |
+| [BHASHINI adapter](tools/test_bhashini.py) | Mocked request and response only. No live provider authorization is implied. |
+| [Flutter tests](client/test) | Offline Hindi replies and rejection of plaintext server addresses |
+
+[GitHub Actions](.github/workflows/access.yml) runs on pushes and pull requests. It tests the local demo, an isolated PostgreSQL and Redis setup, browser workflows, Flutter analysis, widget tests and an Android debug build. The artifact is named `my-ear-debug`. PostgreSQL-only temporary storage was also tested separately. Browser fixtures cannot establish real-world accuracy, hardware compatibility, video availability or clinical safety.
+
+**Keep demo and integration tests away from the public service.** They create accounts and modify records. For a limited deployed-site check, follow the `LIVE=1` instructions for the designated suites in [operations](ops/README.md).
+
+## Deployment and recovery
+
+The public web app was deployed to **Vercel Hobby** with a **Supabase Free** PostgreSQL project in Mumbai. These hosting plans have usage limits. GitHub's `main` branch is the source of record. The current Vercel project uses manual uploads, so pushing to GitHub does not automatically change the running application.
+
+### Configuration reference
+
+| Setting | Where it belongs | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | API secret | SQLAlchemy PostgreSQL connection using `postgresql+psycopg`. Use the restricted runtime login with TLS and the project's transaction pooler for the hosted service. |
+| `REDIS_URL` | Redis-backed API only | Shared sessions, room lines, short queues and rate limits. Compose supplies it internally. |
+| `DB_PASSWORD`, `PGDATABASE` | Compose environment | PostgreSQL password and optional database name, defaulting to `postgres`. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Initial self-hosted bootstrap | Optional operator account. Use a random password of at least 12 characters. Hosted startup skips bootstrap. |
+| `PUBLIC_URL` | API | Canonical public origin with a trailing slash for QR links, origin checks and passkeys. Use HTTPS beyond localhost. |
+| `VERCEL`, `VERCEL_PROJECT_PRODUCTION_URL` | Vercel platform | Select hosted behavior and derive the default public origin. |
+| `DEMO`, `DEMO_DB` | Local demo only | `demo:app` sets the demo flag. An optional SQLite URL selects a separate demo file. Never publish demo credentials as live users. |
+| `PG_STATE` | Isolated PostgreSQL integration testing | Set to `1` to use the private schema and PostgreSQL temporary store without Vercel. Use an isolated database with setup privileges. |
+| `WEBRTC_ICE_SERVERS`, `CALL_ICE_SERVERS` | API | JSON arrays for clinical and personal WebRTC connections respectively. The supplied Compose configuration passes the clinical setting. Avoid permanent relay credentials in client-visible configuration. |
+| `MYEAR_URL` | Flutter build | Optional HTTPS origin without a trailing slash. The user can also select a server at runtime. |
+| `BACKUP_KEY_FILE`, `BACKUP_DIR` | Self-hosted backup process | Protected passphrase file outside the repo and optional encrypted archive destination. |
+| `P95_MS` | Log analysis | Per-route latency threshold in milliseconds. Default 1,000. |
+
+### Publish a fresh installation
+
+1. Provision an isolated PostgreSQL project. As the database owner apply [schema and grants](ops/supabase.sql), [temporary state expiry](ops/expire.sql), [booking keys](ops/booking.sql), [booking key expiry](ops/request_expiry.sql) and [daily snapshots](ops/recovery.sql) in that order. These are initial migrations. Check migration history before applying anything to an existing database.
+2. Enable the restricted runtime login with a fresh secret via a secure admin session. Keep the private schemas outside the public Data API. Store the pooler connection string in Vercel's sensitive production settings. Use transaction pooling on port 6543 with TLS.
+3. Follow the deployment file list in [operations](ops/README.md). [Vercel configuration](vercel.json) builds the static directory, requests the Mumbai region, routes `/api/*` to the Python function and sets a 30-second function limit. Keep local databases, private environment files and archives out of uploads.
+4. Check [the configuration endpoint](https://my-ear-access.vercel.app/api/config) on the public pilot or its equivalent on your host. Verify demo mode is off. Create and close a temporary room to check database writes. Confirm anonymous requests to member endpoints are rejected.
+5. Test the final HTTPS origin for QR links, passkeys, permissions and calls. To roll back, promote a known-good deployment, check schema compatibility and repeat the smoke checks. Application rollback does not reverse database changes.
+
+### Backups and observability
+
+- **Hosted database.** Scheduled jobs remove expired temporary rows every minute, prune older booking keys hourly and run an owner-only snapshot at 20:30 UTC daily. Check job outcomes in `cron.job_run_details`. The seven-day snapshots help recover accidental changes. Independent off-site backups and a hosted restore drill remain open.
+- **Self-hosted database.** After configuring `BACKUP_KEY_FILE`, run `ops/database backup` and save the returned path. Run `ops/database restore PATH_TO_ARCHIVE` with a trusted archive to restore into a new database. The script checks row counts and leaves the active database unchanged. A local encrypted backup and isolated restore was exercised. See [the runbook](ops/README.md) before switching databases.
+- **Latency.** Run `docker compose logs --no-log-prefix api | python3 ops/p95.py` to summarize JSON request logs. Exit 1 indicates a route above the configured threshold, and exit 2 indicates no samples. This measures API handling time, which excludes speech recognition and most network delay.
+- **Performance.** The app uses WebP illustrations with dimensions, lazy loading for the clinic image, on-demand camera assets, debounced sign lookup, loading states, paginated community posts and joined schedule queries. The board shows a pending post while saving. Validate compression, layout stability, database capacity and tail latency under representative traffic before making performance claims.
+
+## Troubleshooting
+
+| Symptom | Check first |
+| --- | --- |
+| No microphone or camera prompt | Use HTTPS or localhost. Review site permissions, close competing camera apps and retry. Typing still works without a microphone. |
+| Camera opens but a letter cannot be added | Wait for the model download. Hold hands steady in good light. Try a different distance or edit the text directly. |
+| QR scanner or hand tracker cannot load | Run `python server/prepare.py` locally. For deployments inspect build logs and verify the generated `/vendor/dist/` assets are served. |
+| Hindi text sounds wrong | Check the device's Hindi voice pack. Convert Roman spellings to Devanagari first and review the result. |
+| Missing signs or stalled video | Load the full index, try an individual sign variant and check GitHub and YouTube access. Missing terms are skipped. |
+| A room returns `410` | The host ended it or its hour elapsed. Create a new room and share a new link. |
+| Sign-in fails with `401` or `403` | Check session expiry, permissions, HTTPS, browser cookies and the configured public origin. Local demo accounts do not exist on the hosted service. |
+| `409`, `413`, `422` or `429` | Refresh conflicting bookings or calls, reduce payload size, correct invalid fields or wait for the next rate-limit window respectively. |
+| `503` from the API | Wait briefly, check the request ID and storage logs, then confirm pooler credentials, database grants or Redis reachability for the selected mode. |
+| Video remains on “Connecting” | Verify who joined, allow camera and mic, and try a network that permits peer connections. Restricted networks may need a managed TURN relay. |
+| No appointments appear | Confirm staff published a future opening in the same environment. The live site has no fictional schedule. |
+| Changes appear on GitHub but not on the site | Check the latest production deployment. After publishing, reload online and let the service worker update. Clearing site data can erase journal entries and settings. |
+
+## Remaining work
+
+The [full checklist](FEATURES.md) distinguishes software tests from device, provider and clinical validation. These gaps matter when deciding whether to use MY-EAR in a real setting.
+
+| Area | What remains |
+| --- | --- |
+| Language and signs | Continuous ISL sentence recognition, grammatical translation, a signing avatar, independent signer evaluation, measured Hinglish recognition, automatic speaker identification and consent-based voice cloning |
+| Calls and meetings | Managed relay coverage, carrier phone captions, native meeting integrations, a meeting bot, uploaded-video subtitle generation and shared family accounts |
+| Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and native watch apps |
+| Safety | Validated sound classification, background monitoring, reliable fall detection and emergency service integrations |
+| Community and clinics | Identity checks, abuse reporting and moderation operations, clinic tenant isolation, job placement and insurance claims assistance |
+| Operations and release | Account recovery, independent hosted backups, disaster recovery exercises, load and failover tests, automated alerts, privacy review, accessibility evaluation with users, real-device testing and store distribution |
+
+The project remains free. Payments and subscriptions are intentionally outside the product scope. [Pilot goals](PILOT.md) describe what to measure before claiming adoption or clinical benefits.
+
+## Sources and contributions
+
+- [SOURCES.md](SOURCES.md) records licenses, credits, data provenance and reproduction instructions for AI4Bharat Aksharantar, MediaPipe, jsQR, the fingerspelling coordinates and ISLRTC resources. Third-party notices are in [server/static/vendor](server/static/vendor).
+- iSign and other gated data require authorization. The BHASHINI adapter is a mocked experiment in the test suite. Free access to MY-EAR does not grant rights to train on or redistribute third-party content.
+- For a bug report, include the affected feature, device, browser version, language, steps to reproduce, expected result and actual result. Use synthetic examples. Remove credentials, room links, recordings, medical details and personal information before sharing logs or screenshots.
+- For changes, test the affected flows, update [the feature checklist](FEATURES.md) and record any new data source or permission. When cached web assets change, review the version and asset list in [sw.js](server/static/sw.js). Check the deployment separately after a release.
