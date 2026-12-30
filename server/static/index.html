@@ -89,7 +89,7 @@
           <p class="fine">
             Free for everyone &nbsp; · &nbsp; No account needed
           </p>
-          <button id="tourStart" aria-controls="guide" hidden>
+          <button id="tourStart" aria-controls="guide" disabled>
             <svg width="55" height="53" aria-hidden="true"><use href="#mitra"/></svg>
             <span><strong>New here? Take a tour</strong><br>Meet Mitra · हिन्दी / English</span>
             <span class="arrow" aria-hidden="true"></span>
@@ -102,7 +102,10 @@
               <small><i></i> SAMPLE CONVERSATION</small
               ><button id="next" aria-label="Next example">Next ↻</button>
             </div>
-            <div id="dialogue" aria-live="polite"></div>
+            <div id="dialogue" aria-live="polite">
+              <div><b>A</b><div><small>Aditi</small><span lang="hi">कल कितने बजे मिलें?</span></div></div>
+              <div><b>K</b><div><small>Kabir</small><span>Let’s meet at ten.</span></div></div>
+            </div>
           </div>
         </article>
       </section>

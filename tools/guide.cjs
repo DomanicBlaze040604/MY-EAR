@@ -4,6 +4,7 @@ module.exports = async function guideChecks(browser, base) {
   for (const width of [390, 1280]) {
     const page = await browser.newPage({viewport:{width, height:830}, reducedMotion:"reduce"});
     const errors = [], posts = [];
+    page.on("console",msg=>{if(msg.text().startsWith("Layout change")) console.log(msg.text())});
     page.on("pageerror", e => errors.push(e.message));
     page.on("request", r => {if(r.method()==="POST")posts.push(r.url())});
     page.setDefaultTimeout(5500);
@@ -16,7 +17,10 @@ module.exports = async function guideChecks(browser, base) {
         if (PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
           new PerformanceObserver(entries=>{
             for(const entry of entries.getEntries()) {
-              if(!entry.hadRecentInput)window.pageShifts+=entry.value;
+              if(!entry.hadRecentInput){
+                window.pageShifts+=entry.value;
+                console.info("Layout change",entry.value,entry.sources.map(s=>s.node?.id||s.node?.tagName).join(","));
+              }
             }
           }).observe({type:"layout-shift",buffered:true});
         }

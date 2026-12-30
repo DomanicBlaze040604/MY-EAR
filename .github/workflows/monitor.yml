@@ -1,0 +1,23 @@
+name: Public availability and latency
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - ops/monitor.py
+      - .github/workflows/monitor.yml
+permissions:
+  contents: read
+jobs:
+  public-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 ops/monitor.py
+        env:
+          P95_MS: '1500'

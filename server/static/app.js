@@ -86,7 +86,7 @@ const samples = [
   ["Can you send the notes?", "हाँ, अभी भेजता हूँ।"],
   ["चाय या कॉफ़ी?", "Chai sounds great!"],
 ];
-let example = 0;
+let example = 1;
 function sample() {
   $("dialogue").replaceChildren();
   samples[example].forEach((t, i) => {
@@ -98,7 +98,6 @@ function sample() {
   });
   example = (example + 1) % samples.length;
 }
-sample();
 $("next").onclick = sample;
 const card = document.querySelector(".preview");
 card.onpointermove = (e) => {

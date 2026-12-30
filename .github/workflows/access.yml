@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r server/requirements.txt pytest
-      - run: pytest server tools
+      - run: pytest server tools ops
       - run: pytest server
         env:
           INTEGRATION: '1'

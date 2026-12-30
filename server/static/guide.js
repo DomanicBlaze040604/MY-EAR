@@ -318,7 +318,7 @@
   window.addEventListener("scroll",dock,{passive:true});
   window.addEventListener("resize",dock);
   new MutationObserver(dock).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  mascot.hidden=launch.hidden=false;
+  mascot.hidden=launch.disabled=false;
   dock();
   mascot.onclick=()=>openGuide(mascot);
   launch.onclick=()=>openGuide(launch,true);
