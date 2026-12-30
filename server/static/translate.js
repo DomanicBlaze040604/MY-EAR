@@ -71,6 +71,26 @@ function translator() {
   button("Match personal signs", () => $("personal").click());
 }
 
+// Track a deliberate release separately from an uncertain classification.
+// An unclear pose must never repeat a previously accepted letter.
+function autoSpeller() {
+  let accepted = null, absentSince = null, spacePending = false;
+  return (present, stable, now) => {
+    if (!present) {
+      absentSince ??= now;
+      if (now - absentSince >= 480) accepted = null;
+      if (now - absentSince >= 1800) spacePending = true;
+      return "";
+    }
+    absentSince = null;
+    if (!stable || stable === accepted) return "";
+    accepted = stable;
+    const next = (spacePending ? " " : "") + stable;
+    spacePending = false;
+    return next;
+  };
+}
+
 async function fingerspell() {
   stopAudio();
   show("Sign to text and voice");
@@ -80,7 +100,7 @@ async function fingerspell() {
   );
   node(
     "p",
-    "Camera analysis stays on this device. Your words are never sent to our server.",
+    "Camera analysis stays on this device. Review your draft before speaking or sharing it.",
   );
   const video = node("video", "");
   video.playsInline = true;
@@ -89,6 +109,24 @@ async function fingerspell() {
   video.hidden = true;
   const status = node("p", "Camera off");
   status.setAttribute("role", "status");
+  let auto = autoSpeller();
+  const options = node("label", " Hands-free spelling");
+  const handsFree = document.createElement("input");
+  handsFree.type = "checkbox";
+  handsFree.style.width = "auto";
+  options.prepend(handsFree);
+  const tip = node("p", "Hold each letter steady to add it. Move both hands out of view for a second to repeat a letter, or two seconds for a space.");
+  tip.className = "fine";
+  tip.hidden = true;
+  handsFree.onchange = () => {
+    auto = autoSpeller();
+    streak = 0;
+    letter = last = null;
+    add.hidden = handsFree.checked;
+    tip.hidden = !handsFree.checked;
+    add.disabled = true;
+    add.textContent = "Add character";
+  };
   let stream,
     tracker,
     interval,
@@ -98,6 +136,7 @@ async function fingerspell() {
     letter;
   const stop = () => {
     clearInterval(interval);
+    auto = autoSpeller();
     stream?.getTracks().forEach((track) => track.stop());
     tracker?.close();
     tracker = null;
@@ -157,18 +196,31 @@ async function fingerspell() {
       start.disabled = false;
       interval = setInterval(() => {
         if (video.readyState < 2) return;
-        const guess = fingerLetter(
-          tracker.recognizeForVideo(video, performance.now()).landmarks,
-          bank,
-        );
+        const now = performance.now();
+        const {landmarks} = tracker.recognizeForVideo(video, now);
+        const guess = fingerLetter(landmarks, bank);
         streak = guess === last ? streak + 1 : 1;
         last = guess;
         letter = streak >= 4 ? guess : null;
-        const message = letter
+        let message = letter
           ? "Suggested character · " + letter
           : guess
             ? "Hold still…"
             : "No clear match. Adjust your hands or lighting.";
+        if (handsFree.checked) {
+          const token = auto(landmarks.length > 0, letter, now);
+          const text = out.value && !/\s$/.test(out.value) ? token : token.trimStart();
+          const fits = out.value.length + text.length <= out.maxLength;
+          if (text && fits) {
+            out.value += text;
+            out.scrollTop = out.scrollHeight;
+          }
+          if (letter) message = "Holding " + letter + " · change pose or lower hands";
+          if (!landmarks.length) message = "Ready for the next letter";
+          if (!fits || out.value.length >= out.maxLength) {
+            message = "Message full. Review your draft.";
+          }
+        }
         if (status.textContent !== message) status.textContent = message;
         add.disabled = !letter;
         add.textContent = letter ? "Add " + letter : "Add character";
@@ -206,7 +258,7 @@ async function fingerspell() {
       modal.close();
     });
 }
-if (typeof module !== "undefined") module.exports = { fingerLetter };
+if (typeof module !== "undefined") module.exports = { fingerLetter, autoSpeller };
 else {
   $("translate").onclick = safe(translator);
   $("spell").onclick = safe(fingerspell);

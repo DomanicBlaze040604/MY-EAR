@@ -54,7 +54,10 @@ body.project {padding-bottom:92px}
   background:white;text-align:left;border-top:1px solid var(--line);
   padding:12px 3px;min-height:50px;
 }
-.guideMatches span {color:var(--blue)}
+.guideMatches span {
+  align-self:center; flex:none; width:9px; height:9px; margin-right:6px;
+  border:solid var(--blue); border-width:2px 2px 0 0; transform:rotate(45deg);
+}
 .mitraSpot {outline:4px solid #244ad8!important; outline-offset:4px;box-shadow:0 0 0 10px #ffcd5c!important}
 body:has(.guideStep:not([hidden])) {padding-bottom:65vh}
 .contrast #guide,.contrast #tourStart,.contrast #askMitra {border:2px solid black}

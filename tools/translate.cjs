@@ -1,6 +1,18 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const { fingerLetter } = require("../server/static/translate.js");
+const { fingerLetter, autoSpeller } = require("../server/static/translate.js");
+const spell = autoSpeller();
+assert.equal(spell(true, "A", 0), "A");
+assert.equal(spell(true, null, 700), "");
+assert.equal(spell(true, "A", 1500), "");
+assert.equal(spell(true, "B", 2200), "B");
+assert.equal(spell(false, null, 2300), "");
+assert.equal(spell(false, null, 3000), "");
+assert.equal(spell(true, "B", 3800), "B");
+assert.equal(spell(false, null, 3900), "");
+assert.equal(spell(false, null, 6100), "");
+assert.equal(spell(true, null, 6300), "");
+assert.equal(spell(true, "C", 7000), " C");
 const bank = require("../server/static/fingers.json");
 const source = process.env.SIGN_EXAMPLES;
 const samples = source
@@ -134,6 +146,14 @@ const [letter, points] = samples[0] || [
     assert.deepEqual(await p.evaluate(() => window.spoken), [letter, "en-IN"]);
     await click("Backspace");
     assert.equal(await p.getByLabel("Signed message").inputValue(), "");
+    await p.getByLabel("Hands-free spelling").check();
+    await click("Start camera");
+    await p.waitForFunction(expected =>
+      document.querySelector('[aria-label="Signed message"]').value === expected, letter);
+    await p.waitForTimeout(1100);
+    await click("Stop camera");
+    assert.equal(await p.getByLabel("Signed message").inputValue(),letter);
+    assert.deepEqual(await p.evaluate(()=>window.spoken), [letter, "en-IN"]);
     await close();
     await p.click("#personal");
     await p.evaluate(async (landmarks) => {

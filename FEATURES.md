@@ -14,7 +14,7 @@ Four Hindi and English exercises cover word order, listening to similar sounds, 
 
 [Open Translate](https://my-ear-access.vercel.app/#translate) on the web. No account required.
 
-1. **Sign to text and voice** opens an experimental ISL fingerspelling reader for A–Z and 0–9. Start the camera and hold your hands in frame. Wait for a steady suggestion, add the character, edit your message, copy it, speak it or use it in a caption room. It cannot decode unrestricted conversation. Use **Match personal signs** for your own whole phrases.
+1. **Sign to text and voice** opens an experimental ISL fingerspelling reader for A–Z and 0–9. Start the camera and hold your hands in frame. Add a steady suggestion manually or turn on **Hands-free spelling**. Lower your hands briefly to repeat letters and for two seconds to separate words. Review, copy, speak or share the resulting draft. It cannot decode unrestricted conversation. Use **Match personal signs** for your own whole phrases.
 2. **Speech or text to ISL** accepts English or Hindi dictation and typing. Choose **Load full ISLRTC index** for more matches. Try “water please” and select **Play matching signs**. The in-app player steps through the first video for each matched phrase in input order. Use Next sign, Previous sign, Replay or Close video. Games use the same player. Select individual words for alternate signs. Unknown words are flagged and skipped. YouTube access and browser playback permissions are required.
 3. **Text to voice** reads English or Hindi aloud and can convert Roman Hindi before speaking. Voice availability depends on the device.
 

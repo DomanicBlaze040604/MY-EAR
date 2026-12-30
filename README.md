@@ -16,6 +16,11 @@ Start a shared caption room, type a reply to speak aloud, fingerspell a message 
 
 [![MY-EAR home page with Start a room, Join room and Translate beside a sample conversation in Hindi and English](docs/my-ear-web.png)](https://my-ear-access.vercel.app/)
 
+<p>
+  <a href="https://my-ear-access.vercel.app/#guide"><img src="docs/mitra-guide.png" width="275" alt="Bilingual guide with topic filters and a question box"></a>
+  <a href="https://my-ear-access.vercel.app/#resources"><img src="docs/resources.png" width="275" alt="Mobile links for jobs, UDID, government benefits and 112"></a>
+</p>
+
 > [!IMPORTANT]
 > MY-EAR is a public pilot. Use fictional details for care and booking demonstrations. Confirm important messages with the speaker or a qualified interpreter. A listening exercise cannot diagnose hearing loss. Motion and volume cues cannot reliably detect danger. An SOS draft requires you to send the message or place the call.
 
@@ -39,7 +44,7 @@ Open [Translate](https://my-ear-access.vercel.app/#translate) or select **Transl
 
 1. Select **Sign to text and voice** and **Start camera**. Allow camera access. Keep your hands well lit and fully in the frame.
 2. Hold one ISL letter or digit steady. The reader waits for four consistent suggestions. If the pose is unclear, adjust your position or lighting.
-3. Choose **Add** for the suggested character. Repeat to spell a message. Use **Space**, **Backspace** or the editable text box to correct it.
+3. Choose **Add** for the suggested character, or enable **Hands-free spelling**. Hold each letter steady. Lower both hands for a second to repeat a character, or for two seconds to start a new word. An uncertain pose alone cannot repeat a letter. Nothing is automatically spoken or sent. Use **Space**, **Backspace** or the editable text box to correct it.
 4. Choose **Speak message**, **Copy text** or **Show as signs**. In a caption room, **Sign a reply** also lets you move the text into the message field for review before sending.
 5. Select **Stop camera** or close the panel. Image processing runs on the device.
 
