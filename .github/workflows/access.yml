@@ -66,3 +66,12 @@ jobs:
         with:
           name: my-ear-debug
           path: client/build/app/outputs/flutter-apk/app-debug.apk
+      - name: Test and build Wear OS
+        run: |
+          cd android
+          ./gradlew :wear:testDebugUnitTest :wear:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-ear-wear-debug
+          path: client/build/wear/outputs/apk/debug/wear-debug.apk
+          if-no-files-found: error

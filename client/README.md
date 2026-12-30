@@ -18,3 +18,5 @@ flutter run --dart-define=MYEAR_URL="$MYEAR_URL"
 ```
 
 In a group, select **Use as reply** and review a caption before sending. Invitations open the web reader. Test real speech permissions, Hindi voices, SMS, TalkBack and VoiceOver on phones before distribution. The example debug workflow has no public server configured. Store signing and organizational identifiers require the publisher's accounts.
+
+The [Wear OS module](android/wear/) runs local sound and motion checks on a watch without connecting to the phone. See [build and safety notes](../README.md#wear-os). The watch and phone use separate debug APKs.

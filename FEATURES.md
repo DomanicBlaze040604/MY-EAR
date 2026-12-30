@@ -66,6 +66,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 | Battery | Read standard Bluetooth Battery Service on compatible devices | Simulated Bluetooth. No manufacturer fitting or tuning API. |
 | Find hearing aid | Save, reopen in maps and forget a phone location | Simulated geolocation. Manual bookmark only. |
 | Sound alerts | Adjustable volume threshold, meter, visual cue, vibration and optional browser notification | Synthetic mic. Foreground only. No hazard classification. A watch might mirror phone notifications. |
+| Wear OS | Standalone local sound meter, adjustable limit, vibration and an optional impact check-in on the watch | Foreground only. Synthetic unit tests. No automatic emergency contact or clinical validation. |
 | Impact check-in | Motion threshold, vibration, dismiss and SOS draft | Synthetic acceleration. Cannot reliably detect falls. |
 | Emergency | Editable SMS with optional current location, open 112 dialler, saved contact in Flutter | Simulated location. No automatic dispatch or test calls. |
 | Public resources | UDID, myScheme and National Career Service links | Link targets checked. Applications stay on official sites. |
@@ -83,7 +84,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 
 ## Outstanding integrations
 
-Full ISL sentence recognition and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, native watch apps, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
+Full ISL sentence recognition and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, Apple Watch support, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
 
 ## Evidence
 

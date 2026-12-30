@@ -122,7 +122,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | Area | Available today | Important limit |
 | --- | --- | --- |
 | [Communication tools](https://my-ear-access.vercel.app/#tools) | Large editable Hindi and English phrase cards for hospital, police, travel and everyday situations | Voice playback depends on installed voices. |
-| Sound alerts | Foreground volume meter, adjustable threshold, screen highlight, vibration and optional phone notifications | Measures loudness only. A paired watch may mirror notifications. |
+| Sound alerts | Foreground volume meter, adjustable threshold, screen highlight, vibration and optional phone notifications | Measures loudness only. A paired watch may mirror notifications. The separate Wear OS app also measures local audio. |
 | Emergency help | Editable SMS, optional current location and a link to open India's 112 dialler. Flutter can save a trusted contact. | The user confirms sending or dialling. No automatic dispatch. |
 | [Learning](https://my-ear-access.vercel.app/#learn) | ISLRTC video lookup, [four short video lessons](https://my-ear-access.vercel.app/#lessons) with replay and recall quizzes, plus the external NCERT book directory | External materials require internet access. |
 | Lessons and games | Short lessons about cochlear implants, device care, ISL and working with interpreters. Quizzes, word matching, scores and progress reset. | Progress stays in the browser. |
@@ -355,6 +355,22 @@ Open [localhost:8090](http://localhost:8090/). Expect `"demo":false` and a Redis
 
 Use `docker compose stop` to stop and `docker compose up -d` to resume. Preserve the PostgreSQL volume. A fresh local deployment creates missing tables at startup. Existing tables need explicit migrations when their structure changes.
 
+## Wear OS
+
+The [standalone watch app](client/android/wear/) uses Java 11 and Android APIs on Wear OS watches with Android API 28 or newer. It runs without a network, phone, account or subscription. After setting up Flutter and running a phone build, use these commands from the repository root.
+
+```bash
+cd client/android
+./gradlew :wear:testDebugUnitTest :wear:assembleDebug
+adb install -r ../build/wear/outputs/apk/debug/wear-debug.apk
+```
+
+1. Choose **Start sound alerts**, grant microphone access and tap Start again. The watch computes relative sound level from mono 16 kHz samples. Two loud windows trigger vibration with a five-second cooldown. Tap the limit to cycle between −25, −15 and −35 dBFS. This measures the audio signal relative to digital full scale. Microphone gain affects it.
+2. **Start impact check** watches for low acceleration followed by an impact and stillness. A matching event stops that check, vibrates and asks whether you are OK. Tap the message to dismiss it. This experimental heuristic can miss falls and trigger on ordinary arm movements. It never sends an SOS. Do not rely on it for emergency protection.
+3. Leaving the activity stops both checks. Monitoring keeps the screen awake and consumes extra battery. No audio or motion history is saved.
+
+The watch tests use generated inputs for threshold, cooldown and motion sequence checks. Real watch fit, sensitivity, haptics, battery use and accessibility still require device testing.
+
 ## Flutter
 
 Use Flutter **3.35.7**, an Android SDK with Java 17 or macOS with Xcode for iOS, and a connected device or emulator. The active Flutter project is [client/](client/).
@@ -479,7 +495,7 @@ done
 | [BHASHINI adapter](tools/test_bhashini.py) | Mocked request and response only. No live provider authorization is implied. |
 | [Flutter tests](client/test) | Offline Hindi replies, rejection of plaintext server addresses and routing to the in-app video player |
 
-[GitHub Actions](.github/workflows/access.yml) runs on pushes and pull requests. It tests the local demo, an isolated PostgreSQL and Redis setup, browser workflows, Flutter analysis, widget tests and an Android debug build. The artifact is named `my-ear-debug`. PostgreSQL-only temporary storage was also tested separately. Browser fixtures cannot establish real-world accuracy, hardware compatibility, video availability or clinical safety.
+[GitHub Actions](.github/workflows/access.yml) runs on pushes and pull requests. It tests the local demo, an isolated PostgreSQL and Redis setup, browser workflows, Flutter analysis, widget tests and an Android debug build. The phone and watch artifacts are named `my-ear-debug` and `my-ear-wear-debug`. PostgreSQL-only temporary storage was also tested separately. Browser fixtures cannot establish real-world accuracy, hardware compatibility, video availability or clinical safety.
 
 **Keep demo and integration tests away from the public service.** They create accounts and modify records. For a limited deployed-site check, follow the `LIVE=1` instructions for the designated suites in [operations](ops/README.md).
 
@@ -544,7 +560,7 @@ The [full checklist](FEATURES.md) distinguishes software tests from device, prov
 | --- | --- |
 | Language and signs | Continuous ISL sentence recognition, grammatical translation, a signing avatar, independent signer evaluation, measured Hinglish recognition, automatic speaker identification and consent-based voice cloning |
 | Calls and meetings | Managed relay coverage, carrier phone captions, native meeting integrations, a meeting bot, speaker separation from a mixed microphone and shared family accounts |
-| Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and native watch apps |
+| Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and Apple Watch support |
 | Safety | Validated sound classification, background monitoring, reliable fall detection and emergency service integrations |
 | Community and clinics | Identity checks, abuse reporting and moderation operations, clinic tenant isolation, job placement and insurance claims assistance |
 | Operations and release | Account recovery, independent hosted backups, disaster recovery exercises, load and failover tests, automated alerts, privacy review, accessibility evaluation with users, real-device testing and store distribution |
