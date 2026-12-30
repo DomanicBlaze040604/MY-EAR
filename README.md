@@ -69,8 +69,16 @@ Choose **Text to voice**, enter a message and select **Speak text**. Try `नम
 
 | Tool | How to use it | What it recognizes |
 | --- | --- | --- |
-| **Match personal signs** | Enter a phrase, record a two-second example and repeat it with **Match sign**. Review the text before **Speak reply**. Choose **Start continuous matching** to combine repeated signs. Move both hands out of frame for at least half a second between signs. Choose **Stop continuous matching**, edit the reply and select **Animate my reply** to replay taught hand movements in sequence. Missing words are listed. Replay or remove individual examples. | Your own movements. The app compares one or two hands over time using dynamic time warping. Up to 20 examples stay in memory until the panel closes. |
+| **Match personal signs** | Enter a phrase, record a two-second example and repeat it with **Match sign**. Review the text before **Speak reply**. Choose **Start continuous matching** to combine repeated signs. Move both hands out of frame for at least half a second between signs. Choose **Stop continuous matching**, edit the reply and select **Animate my reply** to replay taught hand movements in sequence. Missing words are listed. Replay or remove individual examples. | Your own movements. The app compares one or two hands over time using dynamic time warping. Up to 20 examples stay in memory until the panel closes. You can save an encrypted file for later. |
 | **Gesture shortcuts** | Hold a pose until a message appears. Edit the reply before speaking it. | Seven preset shortcuts, including thumbs up, open palm and pointing up. Their meanings are app conventions, separate from the ISL dictionary. |
+
+#### Save your own signs privately
+
+1. Open **Translate → Match personal signs**, name a phrase and record an example. Choose **Stop camera** to keep working without the camera.
+2. Expand **Save or open my signs**. Enter a unique passphrase of at least 12 characters and choose **Save encrypted file**. Keep the passphrase separate. MY-EAR cannot reset it.
+3. Open an empty sign panel, choose the downloaded .myear file, enter the same passphrase and select **Open saved signs**. Replay works without a camera. Start the camera to match new movements.
+
+The browser encrypts labels and two-dimensional hand coordinates using AES-256-GCM with a random nonce and a key derived using PBKDF2-SHA-256 with 600,000 iterations and a random salt. No video, passphrase or sign file is sent to the API. Treat the files as private. Deleting an example from the panel leaves existing downloads unchanged. Device speech services may process text when you choose to speak.
 
 ## Speech games and progress
 
@@ -278,7 +286,7 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 | Rooms and calls | Temporary store | Room messages, owner keys and call invitations expire within one hour. Participant presence lasts 15 seconds between refreshes. Signaling queues hold up to 100 messages for 20 seconds. |
 | Journal | Browser local storage | AES-256-GCM encrypted notes. A separate passphrase of at least 12 characters derives the key with PBKDF2. Losing it or clearing site data can make notes unrecoverable. |
 | Other device data | Browser storage or Flutter preferences | Contrast, lesson progress, optional saved location and mobile preferences such as trusted contact and server address. These are separate from the encrypted journal. |
-| Exports and media | User device | Downloaded TXT, SRT and appointment files remain until deleted. Personal sign examples disappear when the panel closes. Call media is not saved by the API. |
+| Exports and media | User device | Downloaded TXT, SRT and appointment files remain until deleted. Personal sign examples clear on close. Any saved .myear file remains on your device. Call media is not saved by the API. |
 
 Daily hosted recovery snapshots can retain older database records for up to seven days. Temporary state and local journal data are excluded. The snapshots share the database's failure risk. See [recovery procedures](ops/README.md).
 
@@ -508,7 +516,7 @@ done
 | [BHASHINI adapter](tools/test_bhashini.py) | Mocked request and response only. No live provider authorization is implied. |
 | [Flutter tests](client/test) | Offline Hindi replies, rejection of plaintext server addresses and routing to the in-app video player |
 
-[GitHub Actions](.github/workflows/access.yml) runs on pushes and pull requests. It tests the local demo, an isolated PostgreSQL and Redis setup, browser workflows, Flutter analysis, widget tests and an Android debug build. The phone and watch artifacts are named `my-ear-debug` and `my-ear-wear-debug`. PostgreSQL-only temporary storage was also tested separately. Browser fixtures cannot establish real-world accuracy, hardware compatibility, video availability or clinical safety.
+[GitHub Actions](.github/workflows/access.yml) runs on pushes and pull requests. It tests the local demo, an isolated PostgreSQL and Redis setup, browser workflows, Flutter analysis, widget tests and an Android debug build. The separate [iPhone workflow](.github/workflows/ios.yml) builds a simulator app, checks launch and tests the native lesson player’s navigation rules. See [simulator instructions](client/README.md#iphone-simulator). The phone and watch artifacts are named `my-ear-debug` and `my-ear-wear-debug`. PostgreSQL-only temporary storage was also tested separately. Browser fixtures cannot establish real-world accuracy, hardware compatibility, video availability or clinical safety.
 
 **Keep demo and integration tests away from the public service.** They create accounts and modify records. For a limited deployed-site check, follow the `LIVE=1` instructions for the designated suites in [operations](ops/README.md).
 
@@ -543,7 +551,7 @@ The public web app was deployed to **Vercel Hobby** with a **Supabase Free** Pos
 
 ### Backups and observability
 
-- **Hosted database.** Scheduled jobs remove expired temporary rows every minute, prune older booking keys hourly and run an owner-only snapshot at 20:30 UTC daily. Check job outcomes in `cron.job_run_details`. The seven-day snapshots help recover accidental changes. Independent off-site backups and a hosted restore drill remain open.
+- **Hosted database.** Scheduled jobs remove expired temporary rows every minute, prune older booking keys hourly and run an owner-only snapshot at 20:30 UTC daily. Check job outcomes in `cron.job_run_details`. The seven-day snapshots help recover accidental changes. The optional [encrypted export and restore tools](ops/README.md#encrypted-hosted-exports) include fictional-data tests. External delivery and a recovery drill with production records remain unconfigured.
 - **Self-hosted database.** After configuring `BACKUP_KEY_FILE`, run `ops/database backup` and save the returned path. Run `ops/database restore PATH_TO_ARCHIVE` with a trusted archive to restore into a new database. The script checks row counts and leaves the active database unchanged. A local encrypted backup and isolated restore was exercised. See [the runbook](ops/README.md) before switching databases.
 - **Monitoring.** The [public monitor](.github/workflows/monitor.yml) checks the homepage, production configuration and anonymous account response every six hours. Its p95 covers only the configuration probe. OpenTelemetry server spans emit a limited JSON field set for each API route. See [operations](ops/README.md) for release checks and rollback.
 - **Latency.** Run `docker compose logs --no-log-prefix api | python3 ops/p95.py` to summarize JSON request logs. Exit 1 indicates a route above the configured threshold, and exit 2 indicates no samples. This measures API handling time, which excludes speech recognition and most network delay.

@@ -51,7 +51,7 @@ These 32 checks cover the free MY-EAR pilot. The [live app](https://my-ear-acces
 
 | # | Check | What runs and how to check it |
 | --- | --- | --- |
-| 26 | Automated backups | Daily [owner-only snapshot](recovery.sql) at 20:30 UTC with seven-day retention. [Read-only verification](check-snapshots.sql) checks freshness, section presence, access and job success. The latest metadata check passed. Same-project copies do not protect against project loss. Independent off-site recovery is still needed. |
+| 26 | Automated backups | Daily [owner-only snapshot](recovery.sql) at 20:30 UTC with seven-day retention. [Read-only verification](check-snapshots.sql) checks freshness, section presence, access and job success. The latest metadata check passed. Same-project copies do not protect against project loss. [Encrypted export](README.md#encrypted-hosted-exports) has a simulated mail round-trip test. Independent delivery and an isolated hosted restore still need setup. |
 | 27 | Structured logs | JSON includes route template, trace ID, span ID, response code and elapsed time. No form bodies, raw request URLs or account names in this exporter. Infrastructure logs have separate retention policies. |
 | 28 | OpenTelemetry | [Server spans](../server/telemetry.py) export selected fields locally and correlate with X-Request-ID. There is no external trace collector or paid observability service. |
 | 29 | Timeouts | Browser API fetches, mobile HTTP, Redis, database connection and pool waits have bounds. Vercel caps the function duration at 30 seconds. |

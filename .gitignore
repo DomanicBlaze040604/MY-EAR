@@ -6,3 +6,9 @@ __pycache__/
 .ruff_cache/
 server/static/vendor/dist/
 backups/
+
+*.myear
+*.gpg
+*.pgp
+*.asc
+*.env

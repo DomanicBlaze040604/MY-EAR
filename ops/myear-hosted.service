@@ -1,0 +1,18 @@
+[Unit]
+Description=Send the encrypted MY-EAR recovery point to the operator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=myear-backup
+WorkingDirectory=/srv/myear
+EnvironmentFile=/etc/myear/hosted.env
+ExecStart=/srv/myear/.venv/bin/python ops/hosted_backup.py --send
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+StateDirectory=myear-backup
+Environment=HOME=/var/lib/myear-backup
+TimeoutStartSec=4min

@@ -1,5 +1,5 @@
 // Cache only public UI assets. Keep tokens, messages and API responses out.
-const version = "myear-public-v18";
+const version = "myear-public-v19";
 const paths = [
   "/",
   "/my-ear.svg",

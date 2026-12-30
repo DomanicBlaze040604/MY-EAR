@@ -50,7 +50,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 | --- | --- | --- |
 | ISL lookup | Hindi or English typing, dictation or caption lookup, multiword matching, related terms and embedded ISLRTC videos | Core links and optional external index. 16,181 normalized search terms observed, including aliases. External videos can change. |
 | Camera gestures | Seven MediaPipe shortcuts, editable text and speech | Model startup with simulated camera. The shortcuts are separate from ISL. |
-| Personal signs | Teach a motion, match isolated or repeated signs with pauses, edit and speak the text, animate taught hand movements in phrase order | Synthetic motion tests. In-memory examples. No full ISL interpretation or signing avatar. |
+| Personal signs | Teach a motion, match isolated or repeated signs with pauses, edit and speak the text, animate taught hand movements in phrase order, save up to 20 examples in a passphrase-protected .myear file and reopen it for camera-free replay | Synthetic motion and browser tests cover file export, rejection of a wrong passphrase, replay and matching after import. Unsaved examples clear on close. No full ISL interpretation or signing avatar. |
 | Courses and lectures | [Four in-app lessons](https://my-ear-access.vercel.app/#lessons), 20 ISLRTC clips, bilingual quizzes, saved unique correct answers and reset, external NCERT book directory, local short lessons on implants, care, ISL and interpreters | Browser. Externally hosted lessons depend on publishers. |
 | Games | Lesson quizzes, vocabulary matching, scores, local progress and reset | Browser |
 | Speech practice | Example pronunciation, short recording and playback for comparison | Simulated microphone. Self-guided practice only. |
@@ -89,6 +89,7 @@ Full ISL sentence recognition and avatar translation, trained Hinglish models, v
 
 ## Evidence
 
+* [Recovery tests](ops/test_hosted_backup.py) encrypt fictional records and check the simulated email attachment after decryption. [Restore checks](tools/rehearse_restore.py) cover the five tables on isolated PostgreSQL. No production records are used.
 * `server/test_api.py` exercises rooms, expiry, privacy, replay protection, booking, roles, call credentials, signaling and revocation on demo, PostgreSQL with Redis, and PostgreSQL with shared expiring state.
 * `tools/browser.cjs`, `family.cjs`, `visit.cjs`, `daily.cjs`, `device.cjs` and `signs.cjs` contain the browser and motion checks. Use `LIVE=1` with the browser suite to omit demo bookings and community writes.
 * `tools/test_bhashini.py` uses a mock. Flutter tests live under `client/test`.

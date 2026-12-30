@@ -688,3 +688,20 @@ body.project #pageEnd,body.lessonPlayer #pageEnd[hidden] {display:none}
   @keyframes panelEnter {from {opacity:0;translate:0 8px} to {opacity:1;translate:0 0}}
   @keyframes viewEnter {from {opacity:.8} to {opacity:1}}
 }
+
+.sign-pack {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.sign-pack summary {
+  color: var(--blue);
+  font-weight: 700;
+  cursor: pointer;
+  padding-block: 7px;
+}
+.sign-pack input {display: block; width: 100%; min-width: 0}
+.sign-pack input[type=file] {padding: 12px 0; border: none}
+.sign-pack [role=status]:empty {margin: 0}
+#body video[hidden] {display: none}

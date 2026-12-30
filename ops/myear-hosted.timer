@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily encrypted MY-EAR recovery export
+
+[Timer]
+OnCalendar=*-*-* 21:30:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

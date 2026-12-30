@@ -40,6 +40,12 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -c "CREATE SCHEMA myear; CREATE TABLE myear.cache (key text PRIMARY KEY, value text NOT NULL, expires timestamptz NOT NULL);"
           pytest server
+      - name: Rehearse a hosted snapshot restore with fictional records
+        env:
+          PGPASSWORD: localtest
+        run: |
+          createdb -h 127.0.0.1 -U postgres myear_restore_fixture
+          python tools/rehearse_restore.py
       - run: |
           python server/prepare.py
           npm install --no-save playwright@1.56.1

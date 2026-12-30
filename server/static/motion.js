@@ -96,8 +96,66 @@ function taughtSequence(text, library) {
   }
   return {clips, missing};
 }
+// File layout: version tag, random salt, GCM nonce, authenticated ciphertext.
+const signTag = new TextEncoder().encode("MYEAR01");
+const maxSignBytes = 3 * 1024 * 1024;
+function checkedSigns(items) {
+  function rows(array, low, high) {
+    if (!Array.isArray(array) || array.length < low || array.length > high)
+      throw Error("Invalid sign data.");
+    return array;
+  }
+  return rows(items, 1, 20).map(({label, clip}) => {
+    if (typeof label !== "string" || !label.trim() || label.length > 150)
+      throw Error("Invalid sign label.");
+    return {label, clip: rows(clip, 6, 45).map(frame =>
+      rows(frame, 1, 2).map(hand =>
+        rows(hand, 21, 21).map(({x,y}) => {
+          if (![x,y].every(v => Number.isFinite(v) && Math.abs(v) <= 4))
+            throw Error("Invalid hand position.");
+          return {x,y};
+        })))};
+  });
+}
+async function signKey(secret, salt) {
+  if (!crypto.subtle) throw Error("Use an HTTPS connection for sign files.");
+  if (secret.trim().length < 12) throw Error("Use at least 12 characters.");
+  const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"}, raw,
+    {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function sealSigns(items, secret) {
+  const bytes = new TextEncoder().encode(JSON.stringify(checkedSigns(items)));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await signKey(secret, salt);
+  const encrypted = await crypto.subtle.encrypt(
+    {name:"AES-GCM", iv, additionalData:signTag}, key, bytes);
+  const blob = new Blob([signTag, salt, iv, encrypted], {type:"application/octet-stream"});
+  if (blob.size > maxSignBytes) throw Error("File too large. Save fewer examples.");
+  return blob;
+}
+async function openSigns(file, secret) {
+  const offset = signTag.length;
+  if (!file || file.size > maxSignBytes || file.size < offset + 44)
+    throw Error("Choose a MY-EAR sign file up to 3 MB.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!signTag.every((v,i) => bytes[i] === v)) throw Error("Unknown sign file.");
+  const key = await signKey(secret, bytes.slice(offset, offset+16));
+  try {
+    const data = await crypto.subtle.decrypt(
+      {name:"AES-GCM", iv:bytes.slice(offset+16,offset+28), additionalData:signTag},
+      key, bytes.slice(offset+28));
+    return checkedSigns(JSON.parse(new TextDecoder().decode(data)));
+  } catch {
+    throw Error("Could not open signs. Check the file and passphrase.");
+  }
+}
+
 if (typeof module !== "undefined")
-  module.exports = { motionFeatures, motionDistance, closestSign, segmentMotions, taughtSequence };
+  module.exports = { motionFeatures, motionDistance, closestSign, segmentMotions, taughtSequence, checkedSigns, openSigns, sealSigns };
 else
   $("personal").onclick = safe(async () => {
     stopAudio();
@@ -108,14 +166,81 @@ else
     );
     node(
       "p",
-      "Examples use hand coordinates in memory. Closing this panel clears them. No recordings leave your device.",
+      "Closing clears your examples. Save a file to use them again. Only phrases and hand positions go into the file. Video stays on your device.",
     );
     const library = [];
+    const pack = node("details", "");
+    pack.className = "sign-pack";
+    const summary = node("summary", "Save or open my signs", pack);
+    node("p", "Save up to 20 examples in an encrypted file. Use a unique passphrase of 12 or more characters and keep it safe. We can’t reset it.", pack);
+    const secret = node("input", "", pack);
+    secret.type = "password";
+    secret.autocomplete = "new-password";
+    secret.placeholder = "Sign file passphrase";
+    secret.maxLength = 256;
+    secret.setAttribute("aria-label", secret.placeholder);
+    const notice = node("p", "", pack);
+    notice.setAttribute("role", "status");
+    let busy = false;
+    async function transfer(exporting) {
+      if (busy || !active) return;
+      busy = true;
+      download.disabled = restore.disabled = true;
+      notice.textContent = exporting ? "Encrypting…" : "Opening…";
+      try {
+        if (exporting) {
+          const blob = await sealSigns(library, secret.value);
+          if (!active) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "my-ear-signs.myear";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          notice.textContent = "Download started. Keep your passphrase separate.";
+        } else {
+          const items = await openSigns(file.files[0], secret.value);
+          if (!active) return;
+          if (library.length || recording) throw Error("Open files in an empty library.");
+          library.push(...items);
+          file.value = "";
+          list();
+          notice.textContent = "Signs opened. Replay below or start the camera to match.";
+        }
+        secret.value = "";
+      } catch (e) {
+        notice.textContent = e.message;
+      } finally {
+        busy = false;
+        if (active) refresh();
+      }
+    }
+    const download = button("Save encrypted file", () => transfer(true), pack);
+    const file = node("input", "", pack);
+    file.type = "file";
+    file.accept = ".myear,application/octet-stream";
+    file.setAttribute("aria-label", "Encrypted sign file");
+    file.onclick = () => { if (media) release.click() };
+    file.onchange = () => {notice.textContent = ""; refresh()};
+    const restore = button("Open saved signs", () => transfer(false), pack);
+    const hint = node("p", "", pack);
+    hint.className = "fine";
+    function refresh() {
+      const occupied = busy || recording || loop !== null;
+      download.disabled = occupied || !library.length;
+      file.disabled = occupied || !!library.length;
+      restore.disabled = file.disabled || !file.files.length;
+      secret.disabled = occupied;
+      summary.textContent = "Save or open my signs · " + library.length + " / 20";
+      hint.textContent = library.length
+        ? "Open a file in an empty library. Save these signs before closing."
+        : "Choose a .myear file and enter its passphrase to open it.";
+    }
     const label = node("input", "");
     label.placeholder = "Phrase to speak";
     label.setAttribute("aria-label", label.placeholder);
     label.maxLength = 150;
     const video = node("video", "");
+    video.hidden = true;
     video.playsInline = true;
     video.muted = true;
     video.style.width = "100%";
@@ -131,6 +256,8 @@ else
       clearInterval(loop);
       loop = null;
       media?.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
+      video.hidden = true;
       model?.close();
       media = null;
       model = null;
@@ -141,12 +268,16 @@ else
         active = false;
         stop();
         library.length = 0;
+        secret.value = file.value = label.value = reply.value = "";
+        saved.replaceChildren();
+        caption.textContent = "";
+        ctx.clearRect(0,0,replay.width,replay.height);
         document.removeEventListener("visibilitychange", hide);
       },
       { once: true },
     );
     function hide() {
-      if (document.hidden && video.isConnected) modal.close();
+      if (document.hidden && video.isConnected && (media || start.disabled)) modal.close();
     }
     document.addEventListener("visibilitychange", hide);
     const start = button("Start camera", async () => {
@@ -170,6 +301,10 @@ else
         if (!active) return stop();
         video.srcObject = media;
         await video.play();
+        if (!active) return stop();
+        video.hidden = false;
+        release.hidden = false;
+        list();
         start.hidden = true;
         save.disabled = false;
         state.textContent =
@@ -181,6 +316,16 @@ else
         throw e;
       }
     });
+    const release = button("Stop camera", () => {
+      if (loop !== null) endLoop();
+      stop();
+      release.hidden = true;
+      start.hidden = start.disabled = false;
+      save.disabled = true;
+      state.textContent = "Camera stopped. You can still replay or save your signs.";
+      list();
+    });
+    release.hidden = true;
     const save = button("Record example", () => capture(true)),
       match = button("Match sign", () => capture(false));
     save.disabled = match.disabled = true;
@@ -227,6 +372,7 @@ else
           state.textContent = "Tracking paused. Check your camera.";
         }
       }, 80);
+      refresh();
     });
     continuous.disabled = true;
     function endLoop() {
@@ -334,15 +480,18 @@ else
           saved,
         );
       });
-      continuous.disabled = match.disabled = !library.length;
+      continuous.disabled = match.disabled = !library.length || !media || recording;
+      refresh();
     }
+    refresh();
     async function capture(teaching) {
       if (recording || !active || !model || loop !== null) return;
       const phrase = label.value.trim();
       if (teaching && !phrase) throw Error("Enter a phrase.");
       if (teaching && library.length >= 20)
         throw Error("Remove an example first. Limit 20.");
-      recording = true;
+      recording = release.disabled = true;
+      refresh();
       continuous.disabled = match.disabled = save.disabled = true;
       reply.value = "";
       try {
@@ -380,9 +529,11 @@ else
             : "No clear match. Try again.";
         }
       } finally {
-        recording = false;
-        save.disabled = false;
-        list();
+        recording = release.disabled = false;
+        if (active) {
+          save.disabled = false;
+          list();
+        }
       }
     }
   });
