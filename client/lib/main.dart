@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'mitra.dart';
+
 void main() => runApp(const MyEar());
 
 const cards = [
@@ -225,6 +227,27 @@ class _ConversationState extends State<Conversation>
 
   static const device = MethodChannel('in.myear/device');
 
+  Future<void> guide() async {
+    final destination = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => Mitra(
+        hindi: hindi,
+        android: Theme.of(context).platform == TargetPlatform.android,
+      ),
+    );
+    if (!mounted || destination == null) return;
+    if (destination == 'server') return chooseServer();
+    if (destination == 'lessons' || destination == 'dictionary') {
+      return lessons(destination);
+    }
+    if (const {'guide', 'practice', 'care', 'subtitles'}.contains(destination)) {
+      final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
+      await open('$host/#$destination');
+    }
+  }
+
   Future<void> lessons(String page) async {
     final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
     await device.invokeMethod<void>('lessons', '$host/?player=1#$page');
@@ -345,6 +368,11 @@ class _ConversationState extends State<Conversation>
       appBar: AppBar(
         title: const Text('MY-EAR'),
         actions: [
+          IconButton(
+            tooltip: hindi ? 'मित्र से पूछें' : 'Ask Mitra',
+            onPressed: () => attempt(guide),
+            icon: const MitraFace(),
+          ),
           IconButton(
             tooltip: 'Connect to server',
             onPressed: () => attempt(chooseServer),

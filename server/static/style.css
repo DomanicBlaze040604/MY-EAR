@@ -609,3 +609,75 @@ dialog audio {max-width:100%}
 .lessonPlayer > [hidden] {display:none!important}
 .lessonHub {margin:auto; max-width:560px; padding:36px 18px}
 .lessonHub button {margin:8px}
+/* India directory and final actions */
+#resources {border:0;padding:clamp(40px,5vw,68px) 0 26px}
+#resources h2 {margin:11px 0 24px;font-size:clamp(1.75rem,4vw,2.65rem)}
+.resourceLinks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.resource,.dial112 {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;gap:14px;padding:19px 18px;line-height:1.35;
+  border:1px solid var(--line);border-radius:21px;background:white;
+  box-shadow:0 4px 12px #15285406;
+}
+.resourceIcon {
+  display:grid;place-items:center;
+  width:46px;height:46px;border-radius:15px;background:#e7ecff;color:#2446bd;
+}
+.resource:nth-child(2) .resourceIcon {background:#d8f6ec;color:#0b6956}
+.resource:nth-child(3) .resourceIcon {background:#fff1cf;color:#855012}
+#resources strong {display:block;font-size:1.06rem;letter-spacing:-.025em}
+#resources span span {display:block;color:#505d74;font-size:.86rem;margin-top:3px}
+.resource > svg {width:19px;color:#3852a0}
+.resource:hover,.dial112:hover {text-decoration:none;box-shadow:0 6px 15px #14245114}
+.resource:hover {border-color:var(--blue)}
+.dial112 {margin-top:16px;background:#fff1ee;border-color:#f2c6bd;color:#892918;box-shadow:none}
+.dial112 .resourceIcon {background:#ffdcd5;color:#a32c1b}
+.dial112 b {color:white;background:#a82d21;border-radius:40px;min-width:72px;padding:9px 16px;text-align:center;font-size:1.16rem}
+.dial112:hover {border-color:#a82d21}
+#pageEnd {
+  display:grid;align-items:center;grid-template-columns:auto 1fr auto 146px;gap:16px;
+  background:#15234b;color:white;border-radius:24px;padding:24px 26px;
+  margin:0 0 calc(20px + env(safe-area-inset-bottom));font-size:.9rem;
+}
+.footBrand,.backTop {display:flex;align-items:center;gap:8px}
+.footBrand {font-size:1.2rem;font-weight:900;letter-spacing:-.045em}
+.footLine {color:#d3dcfc}
+.backTop {font-weight:600;min-height:48px;justify-self:start}
+.backTop svg {width:17px}
+#footGuide {height:60px;display:flex;justify-content:flex-end;align-items:center}
+#footGuide #askMitra {position:static;flex-shrink:0}
+body:has(#pageEnd) {padding-bottom:0}
+body.project #pageEnd,body.lessonPlayer #pageEnd[hidden] {display:none}
+.contrast .resource,.contrast .dial112 {border:2px solid black;background:white;color:black}
+.contrast #resources span span {color:black}
+@media(max-width:1050px) {
+  .resourceLinks {grid-template-columns:1fr;gap:0;background:white;border:1px solid var(--line);border-radius:21px}
+  .resource {border:none;border-radius:0;box-shadow:none;margin:0 16px;padding:17px 0}
+  .resource+.resource {border-top:1px solid var(--line)}
+  .resource:hover {box-shadow:none}
+  .resource:hover strong {text-decoration:underline}
+  .contrast .resource {margin:5px;padding:10px;border-radius:14px}
+}
+@media(max-width:820px){
+  #pageEnd {grid-template-columns:1fr auto;gap:6px 12px;padding:20px}
+  .footBrand,.footLine {grid-column:1/-1}
+  .footLine {padding-bottom:16px;border-bottom:1px solid #ffffff38;margin-bottom:6px}
+  .resource,.dial112 {gap:12px}
+  .dial112 {padding:16px}
+  #resources strong {font-size:1rem}
+  #resources span span {font-size:.82rem}
+}
+@media(max-width:410px){
+  .resourceIcon {width:39px;height:39px;border-radius:12px}
+  .resource {margin:0 13px}
+  .dial112 {padding:14px 12px;gap:9px}
+  .dial112 b {min-width:56px;font-size:1.05rem;padding:10px}
+  #pageEnd {padding:16px}
+  .backTop {font-size:.84rem}
+}
+@media(max-width:355px){
+  #pageEnd {grid-template-columns:1fr}
+  #footGuide {justify-content:flex-start}
+  .dial112 .resourceIcon {display:none}
+  .dial112 {grid-template-columns:1fr auto}
+}

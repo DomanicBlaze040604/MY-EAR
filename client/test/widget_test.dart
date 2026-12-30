@@ -5,6 +5,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:myear/main.dart';
 
 void main() {
+  testWidgets('Mitra supports Hindi, search and returning to an offline tour', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyEar());
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('Ask Mitra'));
+    await tap(find.text('Start tour'));
+    expect(find.textContaining('Live captions'), findsOneWidget);
+    await tap(find.text('Next step'));
+    expect(find.textContaining('Speak a reply'), findsOneWidget);
+    await tap(find.text('हिन्दी').last);
+    expect(find.textContaining('संदेश बोलें'), findsOneWidget);
+    await tap(find.byType(CloseButton));
+    await tap(find.byTooltip('Ask Mitra'));
+    await tap(find.text('Resume tour'));
+    expect(find.textContaining('Speak a reply'), findsOneWidget);
+    await tap(find.text('All topics'));
+    await tester.enterText(find.byType(TextField).last, 'dictionary');
+    await tester.pumpAndSettle();
+    await tap(find.text('Video dictionary').last);
+    expect(find.textContaining('Type a word in Hindi'), findsOneWidget);
+  });
+
   testWidgets('course and video dictionary use our player without a room', (tester) async {
     SharedPreferences.setMockInitialValues({});
     const channel = MethodChannel('in.myear/device');

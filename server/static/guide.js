@@ -50,7 +50,7 @@
     ["Safety","#motionAlert","Impact check-in","झटके पर सूचना","fall watch sensor safety alerts गिरना गिरने","Start with Test check-in while seated. Dismiss and stop ends the check. Motion detection can miss falls or give false alerts. It never sends help automatically.","बैठकर Test check-in आज़माएँ। Dismiss and stop से रोकें। गिरने पर संकेत छूट सकता है या गलत आ सकता है। अपने आप मदद नहीं बुलाई जाती।"],
     ["Safety","#sos","Draft an emergency SMS","आपातकालीन संदेश","sos contact 112 emergency location help मदद आपातकाल","For immediate danger in India, use the 112 dialler. For an SMS, enter a trusted contact, add location only if wanted, check the draft and confirm sending in your messaging app.","भारत में तुरंत खतरे पर 112 डायल करें। संदेश के लिए भरोसेमंद नंबर लिखें और चाहें तो जगह जोड़ें। संदेश जाँचकर अपने ऐप में खुद भेजें।"],
     ["Explore","#board","Community and jobs","समुदाय और नौकरी","jobs social career post work placement deaf काम नौकरी","Sign in to read posts and share advice. Browse staff job listings and use the NCS link to search more openings. Avoid posting private contact or health information.","साइन इन करके पोस्ट पढ़ें और सलाह साझा करें। नौकरियाँ देखें और NCS पर खोजें। निजी संपर्क या स्वास्थ्य की जानकारी पोस्ट न करें।"],
-    ["Explore","body > section","Support in India","भारत में सहायता","government insurance udid schemes disability card ncs benefits सरकारी योजना","Use the official links for NCS jobs, UDID cards and government schemes. They open external sites. Confirm eligibility and apply there. MY-EAR does not process claims.","NCS, UDID और सरकारी योजनाओं के आधिकारिक लिंक चुनें। बाहरी साइट पर पात्रता जाँचकर आवेदन करें। दावे यहाँ जमा नहीं होते।"],
+    ["Explore","#resourceTitle","Support in India","भारत में सहायता","government insurance udid schemes disability card ncs benefits सरकारी योजना","Use the official links for NCS jobs, UDID cards and government schemes. They open external sites. Confirm eligibility and apply there. MY-EAR does not process claims.","NCS, UDID और सरकारी योजनाओं के आधिकारिक लिंक चुनें। बाहरी साइट पर पात्रता जाँचकर आवेदन करें। दावे यहाँ जमा नहीं होते।"],
     ["Explore","#height","Explore sound in 3D","आवाज़ को 3D में देखें","3d wave rotate visual microphone sound तरंग","Drag the wave or adjust Wave height. Choose Rotate to move it. Use microphone reacts to sound if you give permission. You can explore without a mic.","तरंग खींचें या ऊँचाई बदलें। Rotate से घुमाएँ। अनुमति दें तो माइक से आवाज़ का असर दिखेगा। माइक के बिना भी देख सकते हैं।"],
     ["Explore","#contrast","High contrast","ज़्यादा कंट्रास्ट","visibility accessibility dark पढ़ना रंग","Choose Contrast to make text and borders stand out. Select it again to switch back. Large type is also available inside a caption room.","Contrast से अक्षर और किनारे साफ़ दिखेंगे। फिर दबाकर वापस आएँ। कमरे में Large type से अक्षर बड़े करें।"],
     ["Explore","#account","Account and passkeys","खाता और पासकी","login password sign in register fingerprint biometric admin privacy free cost pricing subscription खाता पासवर्ड मुफ़्त","MY-EAR is free. Rooms and practice need no login. For bookings or posts, sign in or create an account with a 10-character or longer password. Add a passkey on a supported device. Admin totals are restricted.","MY-EAR मुफ़्त है। कमरे और अभ्यास के लिए खाता नहीं चाहिए। बुकिंग या पोस्ट के लिए कम से कम 10 अक्षरों का पासवर्ड रखें। समर्थित डिवाइस पर पासकी जोड़ें।"],
@@ -124,6 +124,7 @@
       window.scrollTo(0,startY);
       origin?.focus({preventScroll:true});
     }
+    dock();
   }
   // The tour never clicks a feature until the user explicitly opens it.
   function place() {
@@ -302,7 +303,23 @@
   };
   window.addEventListener("resize",place);
   window.addEventListener("pagehide",stopVoice);
+  // Dock in the footer before the floating control could cover 112.
+  function dock() {
+    if (!panel.hidden) return;
+    const card = choose(".dial112");
+    const docked = card.getClientRects().length && card.getBoundingClientRect().top < innerHeight;
+    const parent = docked ? $("footGuide") : document.body;
+    if (mascot.parentNode === parent) return;
+    const focused = document.activeElement === mascot;
+    if (docked) parent.append(mascot);
+    else parent.insertBefore(mascot,panel);
+    if (focused) mascot.focus({preventScroll:true});
+  }
+  window.addEventListener("scroll",dock,{passive:true});
+  window.addEventListener("resize",dock);
+  new MutationObserver(dock).observe(document.body,{attributes:true,attributeFilter:["class"]});
   mascot.hidden=launch.hidden=false;
+  dock();
   mascot.onclick=()=>openGuide(mascot);
   launch.onclick=()=>openGuide(launch,true);
   if(location.hash==="#guide")openGuide(mascot);

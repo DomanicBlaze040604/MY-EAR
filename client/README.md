@@ -7,6 +7,8 @@ flutter pub get
 flutter run
 ```
 
+Tap the smiling ear in the app bar to open **Ask Mitra**. Browse the offline Hindi and English phone guide, search for a feature or resume the tour. Use **All web features** for the complete browser walkthrough. Opening a web feature uses the configured server or the live MY-EAR site.
+
 The default client works independently for local captions, phrase cards, spoken replies, emergency dialling and SMS drafting. Speech services may process audio online. The contact number is stored in ordinary device preferences. Save an empty number to clear it.
 
 **Sign videos** opens lessons or the dictionary inside MY-EAR. Android uses WebView and iOS uses WKWebView. Both use the configured MY-EAR origin or the live site by default. Choosing a lesson loads embedded ISLRTC videos from YouTube. Quizzes save correct answers locally in this web view. Use Back to MY-EAR or Done to leave. Android also offers shortcuts to system Bluetooth and accessibility settings.

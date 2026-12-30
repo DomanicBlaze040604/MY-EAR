@@ -2,7 +2,11 @@
 
 **Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
-[Open MY-EAR](https://my-ear-access.vercel.app/) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
+[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
+
+**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 31 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
+
+**Everyday resources** links to the official National Career Service, UDID and myScheme sites. The emergency row opens the 112 dialler for confirmation. Mitra moves into the footer to keep that action clear on narrow screens.
 
 Start a shared caption room, type a reply to speak aloud, fingerspell a message or look up Indian Sign Language (ISL) videos. These tools work without an account. Sign in for appointments and the community board. **There are no payments, subscriptions or paid tiers.**
 

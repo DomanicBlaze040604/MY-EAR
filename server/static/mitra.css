@@ -14,7 +14,8 @@
 }
 body:has(#guide:not([hidden])) #askMitra,
 body:has(#modal[open]) #askMitra {visibility:hidden}
-body:not(.lessonPlayer) {padding-bottom:92px}
+body.project {padding-bottom:92px}
+#notice:not(:empty) {z-index:41;pointer-events:none}
 @media (prefers-reduced-motion:no-preference) {
   .mitraHand {transform-box:fill-box;transform-origin:bottom left;animation:mitraHi 1.35s ease-in-out 2}
   @keyframes mitraHi {0%,60%,100%{transform:rotate(0)} 25%,80%{transform:rotate(-18deg)}}

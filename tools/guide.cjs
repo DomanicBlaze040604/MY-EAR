@@ -62,6 +62,21 @@ module.exports = async function guideChecks(browser, base) {
       await page.locator("#modal[open]").waitFor();
       assert.equal(await page.locator("#title").innerText(),"Speech games");
       await page.keyboard.press("Escape");
+      for (const phone of [320,375,390,430,768,1024,1280]) {
+        await page.setViewportSize({width:phone,height:844});
+        await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+        await page.locator("#footGuide #askMitra").waitFor();
+        const bounds=await page.evaluate(()=>{
+          const dial=document.querySelector(".dial112").getBoundingClientRect();
+          const guide=document.querySelector("#askMitra").getBoundingClientRect();
+          const links=[...document.querySelectorAll("#resources a,#pageEnd a")];
+          return [document.documentElement.scrollWidth<=innerWidth+1,guide.top>=dial.bottom,
+            links.every(a=>a.clientHeight>=44 && a.scrollWidth<=a.clientWidth+1),guide.right<=innerWidth];
+        });
+        assert.ok(bounds.every(Boolean),JSON.stringify({phone,bounds}));
+      }
+      await page.setViewportSize({width,height:830});
+      await page.locator(".backTop").click();
       await page.locator(".hero .create").click();
       await page.locator("#roomView").waitFor();
       await page.click("#askMitra");
