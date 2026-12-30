@@ -75,6 +75,36 @@ function segment(text) {
   }
   return out;
 }
+// Keep all sign navigation in this panel. Only load an embed after a user action.
+function playSignVideos(panel, entries, index = 0) {
+  const entry = entries[index];
+  if (!entry || !/^[\w-]{11}$/.test(entry.id)) throw Error("Sign unavailable");
+  panel.replaceChildren();
+  const caption = node("strong", (index + 1) + " / " + entries.length + " · " + entry.label, panel);
+  caption.setAttribute("role", "status");
+  const frame = node("iframe", "", panel);
+  frame.title = "ISLRTC · " + entry.label;
+  frame.referrerPolicy = "strict-origin";
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+  frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  frame.allowFullscreen = true;
+  frame.src = "https://www.youtube-nocookie.com/embed/" + entry.id +
+    "?playsinline=1&autoplay=1&rel=0";
+  const go = (n) => playSignVideos(panel, entries, n);
+  if (entries.length > 1) {
+    button("Previous sign", () => go(index - 1), panel).disabled = index === 0;
+    button("Next sign", () => go(index + 1), panel).disabled = index === entries.length - 1;
+  }
+  button("Replay", () => go(index), panel);
+  button("Close video", () => panel.replaceChildren(), panel);
+  node("p", "Tap play if needed. If embedding is unavailable, try another sign or variant here.", panel).className = "fine";
+  panel.scrollIntoView({ block: "nearest" });
+}
+modal.addEventListener("close", () => {
+  body.querySelectorAll("iframe").forEach(frame => frame.remove());
+});
+$("videoDictionary").onclick = () => dictionary();
+
 function dictionary(initial = "", voiceOnly = false) {
   stopAudio();
   if (mic) mic.stop();
@@ -137,11 +167,7 @@ function dictionary(initial = "", voiceOnly = false) {
     if (!matched.length)
       throw Error("No matches. Load the full index or try a different word.");
     if (matched.length > 30) throw Error("Use up to 30 signs at a time.");
-    play(
-      matched.map((p) => p.label).join(" · "),
-      matched[0].ids[0],
-      matched.slice(1).map((p) => p.ids[0]),
-    );
+    playSignVideos(player, matched.map(part => ({ label: part.label, id: part.ids[0] })));
   }).className = "primary";
   button("Roman → हिन्दी", async () => {
     await hindi(text);
@@ -161,27 +187,9 @@ function dictionary(initial = "", voiceOnly = false) {
   const results = node("div", "");
   results.className = "signList";
   const player = node("div", "");
-  function play(label, id, queue = []) {
-    player.replaceChildren();
-    node("p", label, player);
-    const frame = node("iframe", "", player);
-    frame.title = "ISLRTC · " + label;
-    frame.referrerPolicy = "strict-origin";
-    frame.allow = "autoplay; encrypted-media; picture-in-picture";
-    frame.src =
-      "https://www.youtube-nocookie.com/embed/" +
-      id +
-      "?playsinline=1&autoplay=1" +
-      (queue.length ? "&playlist=" + queue.join(",") : "");
-    frame.allowFullscreen = true;
-    const link = node("a", "Watch on YouTube", player);
-    link.href =
-      "https://www.youtube.com/watch?v=" +
-      id +
-      (queue.length ? "&playlist=" + queue.join(",") : "");
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    player.scrollIntoView({ block: "nearest" });
+  function play(label, id) {
+    clearTimeout(timer);
+    playSignVideos(player, [{ label, id }]);
   }
   function lookup() {
     results.replaceChildren();

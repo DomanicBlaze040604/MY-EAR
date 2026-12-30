@@ -133,10 +133,10 @@ $("course").onclick = () => {
               (answer === option ? "Correct" : "Answer") + " · " + answer[1],
               panel,
             );
-            const a = node("a", "See the ISL sign ↗", panel);
-            a.href = "https://www.youtube.com/watch?v=" + answer[2];
-            a.target = "_blank";
-            a.rel = "noopener";
+            const player = node("div", "", panel);
+            button("See the ISL sign", () => playSignVideos(player, [
+              { label: answer[0] + " · " + answer[1], id: answer[2] }
+            ]), panel);
             round++;
             button("Next round", next, panel);
           },

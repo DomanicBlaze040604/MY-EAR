@@ -41,8 +41,8 @@ The reader covers **A–Z and 0–9** as individual hand shapes. A static pose c
 
 1. Select **Speech or text to ISL**. Type `water please` or `पानी कृपया`. For audio input, select English or Hindi, choose **Dictate** and grant microphone access.
 2. Inspect the recognized words. **Roman → हिन्दी** converts known Roman Hindi spellings. **Load full ISLRTC index** requests the extended Hindi and English indexes from GitHub.
-3. Review the matches. A phrase can have several sign variants. Select a word to view an individual entry, or choose **Play matching signs** to queue the first video for each match, up to 30 matches.
-4. Check every skipped word. Unknown terms are marked. The sequence follows the input word order and does not apply ISL grammar. If the embedded player stalls, choose **Watch on YouTube**.
+3. Review the matches. A phrase can have several sign variants. Select a word to view an individual entry, or choose **Play matching signs** to step through the first video for each match, up to 30 matches.
+4. Check every skipped word. Unknown terms are marked. The sequence follows the input word order and does not apply ISL grammar. Use **Next sign**, **Previous sign**, **Replay** and **Close video** inside MY-EAR. If a publisher blocks embedding, try a different word or variant.
 
 The embedded videos come from the **Indian Sign Language Research and Training Centre (ISLRTC)**. The extended lookup produced **16,181 normalized search terms** in testing. This includes aliases and variants. Several terms can point to one sign. Video availability, network access and browser playback settings affect the result.
 
