@@ -26,8 +26,24 @@ To reproduce the experimental model use Python with NumPy 2.3.5 and scikit-learn
 
 The model uses wrist-relative coordinates, per-hand normalization and nearest cluster centers. Each letter or digit with sufficient samples is split by hand count and source order. The last fifth is withheld. Of 4,825 held-out poses, 3,835 were classified correctly, 320 incorrectly and 670 rejected. The split does not establish independence across signers. Repeated frames, moving signs, lighting, dialect, camera angle and individual differences can affect accuracy. The UI waits for four consistent predictions and asks users to accept each character.
 
-The dictionary reads optional English and Hindi word indexes from [ISLRTC's iOS app](https://github.com/ISLRTC/iOSApp/tree/8a20cf3b5f74af1d15be060697f444b54048e626/assets/data/words_json). The app uses a sandboxed embedded player on user action. The player cannot open popups or navigate the top page. Search terms include aliases. Playback order follows the input text. Missing signs are marked.
+The dictionary reads English and Hindi word indexes on request or when a term is missing from [ISLRTC's iOS app](https://github.com/ISLRTC/iOSApp/tree/8a20cf3b5f74af1d15be060697f444b54048e626/assets/data/words_json). The app uses a sandboxed embedded player on user action. The player cannot open popups or navigate the top page. Search terms include aliases. Playback order follows the input text. Missing signs are marked.
 
 ## Local transcription
 
 The browser uses [Transformers.js 3.7.2](https://github.com/huggingface/transformers.js) and ONNX Runtime Web with [Xenova/whisper-tiny](https://huggingface.co/Xenova/whisper-tiny/tree/5332fcc35e32a33b86612b9a57a89be7906102b1), a quantized conversion of [OpenAI Whisper](https://github.com/openai/whisper). The model card and Transformers.js specify Apache 2.0. The build copies the Transformers.js license alongside the runtime. See the [Apache 2.0 text](server/static/vendor/jsQR-LICENSE.txt), [Whisper notice](server/static/vendor/Whisper-LICENSE.txt) and [ONNX Runtime notice](server/static/vendor/ORT-LICENSE.txt). The build downloads and hash-checks the runtime and static model assets in server/prepare.py. It never downloads a user's recording. Inference runs in a Web Worker with remote model access disabled. No personal voice training or cloning is involved.
+
+
+## Isolated ISL word recognition
+
+A. Sridhar, R. G. Ganesan, P. Kumar and M. Khapra, [INCLUDE, a large scale dataset for Indian Sign Language recognition](https://doi.org/10.1145/3394171.3413528), ACM Multimedia 2020. [AI4Bharat dataset card](https://huggingface.co/datasets/ai4bharat/INCLUDE). N. K. Bahia and R. Rani provide the [SRTH-INCLUDE keypoints and recording-run protocol](https://github.com/nimratbahia/SRTH-INCLUDE/tree/017025324888838bdd3c49f451c2c77d484a9c51). The authors release the keypoints and protocol under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). MY-EAR selects hand landmarks, derives temporal features and trains and quantizes a small classifier. The resulting [weights and vocabulary](server/static/words.json) are available under the same license. Hindi glosses were added for review. No source videos, face data, signer identifiers or raw examples are bundled with the model.
+
+From that pinned repository obtain data/kp_cache.npz and protocols/include_protocols.csv. The trainer verifies both file hashes, disallows pickle and fits only the training partition. With Node 24, NumPy 2.3.5 and scikit-learn 1.8.0 run the following from the MY-EAR root with the files in a separate private working directory.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 tools/train_words.py /tmp/incl.npz /tmp/protocol.csv /tmp/islpoints.json
+WORD_EXAMPLES=/tmp/islpoints.json node tools/words.cjs
+```
+
+The second command needs the demo server on port 3000 and Playwright Chromium. Keep the optional example export out of Git. [Training](tools/train_words.py) and [browser prediction](server/static/isl.js) share the same feature extractor. Five time windows and variation over time capture movement and hand shape. A 512-unit hidden layer produces 262 scores. The model ignores facial expression, body position and grammar.
+
+The P-RUN partition separates recording runs. It does not hold out every signer. Of 2,832 training clips, 2,831 had sufficient landmarks. The 382 validation clips and 1,070 test clips are excluded from fitting. Different training settings were compared on these splits, so results are exploratory. On the test split, unconstrained ranking placed the target first 401 times and in the first three 581 times. With all topics selected the app requires a top score of 0.50 before proposing three choices. This left 827 suggestions, 353 correct first choices, 486 with a correct option and 243 rejections. If the correct topic is supplied in advance, the 0.10 topic threshold left 701 suggestions including 612 with a correct option. Scores are uncalibrated. The camera also requires six visible frames. These tests use stored landmarks, with no claim of safety, generalization to new signers or continuous translation.

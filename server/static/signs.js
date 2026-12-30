@@ -40,12 +40,21 @@ for (const [en, hi, id] of coreSigns) {
   addSign(en, id);
   addSign(hi, id);
 }
-async function loadIndex() {
+let indexPromise;
+function loadIndex() {
+  if (!indexPromise) indexPromise = fetchIndex().catch(error => {
+    indexPromise = null;
+    throw error;
+  });
+  return indexPromise;
+}
+async function fetchIndex() {
   const source =
     "https://raw.githubusercontent.com/ISLRTC/iOSApp/8a20cf3b5f74af1d15be060697f444b54048e626/assets/data/words_json/";
   const indexes = await Promise.all(
     ["english", "hindi"].map(async (lang) => {
       const r = await fetch(source + "all_" + lang + ".json", {
+        signal: AbortSignal.timeout(12000),
         credentials: "omit",
         referrerPolicy: "no-referrer",
       });
@@ -222,7 +231,7 @@ function dictionary(initial = "", voiceOnly = false) {
     "p",
     voiceOnly
       ? "Enter English or Hindi text. Playback uses your device’s installed voices."
-      : "Type or dictate a phrase. Play matching ISLRTC videos in word order. This is a word lookup, so check missing words and grammar. Playing a video contacts YouTube.",
+      : "Type or dictate a phrase. Play matching ISLRTC videos in word order. This is a word lookup, so check missing words and grammar. Playing a video contacts YouTube. Dictation may use online speech services.",
   );
   const text = node("textarea", "");
   text.placeholder = "Try “water please” or “बुखार”";
@@ -282,11 +291,11 @@ function dictionary(initial = "", voiceOnly = false) {
     await hindi(text);
     lookup();
   });
-  button("Load full ISLRTC index", async (e) => {
+  const expand = button("Load full ISLRTC index", async (e) => {
     e.target.disabled = true;
     try {
       await loadIndex();
-      lookup();
+      if (text.isConnected) lookup();
     } finally {
       e.target.disabled = false;
     }
@@ -300,13 +309,25 @@ function dictionary(initial = "", voiceOnly = false) {
     clearTimeout(timer);
     playSignVideos(player, [{ label, id }]);
   }
+  let requested = false;
   function lookup() {
+    if (!text.isConnected) return;
     results.replaceChildren();
     player.replaceChildren();
-    count.textContent =
-      signIndex.size +
-      " search terms. Full index loads from GitHub. Dictation may use online speech services.";
     const parts = segment(text.value);
+    const full = signIndex.size > coreSigns.length * 2;
+    expand.hidden = full;
+    count.textContent = signIndex.size + " search terms. " +
+      (full ? "Full ISLRTC index loaded." : "Unknown words trigger a dictionary download from GitHub. Only the index is requested.");
+    if (!full && !requested && parts.some(p => !p.ids.length)) {
+      requested = true;
+      count.textContent = "Loading English and Hindi indexes…";
+      loadIndex().then(() => {
+        if (!player.firstChild && text.isConnected) lookup();
+      }).catch(() => {
+        count.textContent = "Full index unavailable. Use the short list or retry.";
+      });
+    }
     if (parts.length)
       node(
         "small",
