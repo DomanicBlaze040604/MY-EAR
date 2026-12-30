@@ -3,6 +3,14 @@ import UIKit
 import WebKit
 
 enum LessonNavigation {
+  static func replyScript(_ text: String, destination: URL, page: URL) -> String? {
+    guard destination == page, validPage(page), page.fragment == "dictionary",
+          !text.isEmpty, text.count <= 500,
+          let data = try? JSONEncoder().encode([text]),
+          let args = String(data: data, encoding: .utf8) else { return nil }
+    return "dictionary(" + args + "[0])"
+  }
+
   static func validPage(_ url: URL) -> Bool {
     url.scheme == "https" && !(url.host ?? "").isEmpty && url.user == nil
       && url.password == nil && url.path == "/" && url.query == "player=1"
@@ -25,17 +33,20 @@ enum LessonNavigation {
     if let root = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(name: "in.myear/device", binaryMessenger: root.binaryMessenger)
       channel.setMethodCallHandler { [weak root] call, result in
-        guard call.method == "lessons" else {
+        guard ["lessons", "signReply"].contains(call.method) else {
           result(FlutterMethodNotImplemented)
           return
         }
-        guard let root = root, let raw = call.arguments as? String,
+        let fields = call.arguments as? [String: String]
+        let address = call.method == "signReply" ? fields?["page"] : call.arguments as? String
+        guard let root = root, let raw = address,
               let url = URL(string: raw), LessonNavigation.validPage(url) else {
           result(FlutterError(code: "invalid", message: "Check the server address.", details: nil))
           return
         }
         let screen = LessonScreen()
         screen.page = url
+        screen.reply = fields?["text"]
         let navigation = UINavigationController(rootViewController: screen)
         navigation.modalPresentationStyle = .fullScreen
         root.present(navigation, animated: true) { result(nil) }
@@ -47,6 +58,7 @@ enum LessonNavigation {
 
 private final class LessonScreen: UIViewController, WKNavigationDelegate {
   var page: URL!
+  var reply: String?
   private var browser: WKWebView!
 
   override func viewDidLoad() {
@@ -72,6 +84,13 @@ private final class LessonScreen: UIViewController, WKNavigationDelegate {
   @objc private func loadPage() {
     title = "MY-EAR"
     browser.load(URLRequest(url: page))
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    guard let text = reply, let url = webView.url,
+          let script = LessonNavigation.replyScript(text, destination: url, page: page) else { return }
+    reply = nil
+    webView.evaluateJavaScript(script, completionHandler: nil)
   }
 
   func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,

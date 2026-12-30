@@ -5,6 +5,39 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:myear/main.dart';
 
 void main() {
+  testWidgets('iPhone typed reply opens the ISL player without text in the URL',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const channel = MethodChannel('in.myear/device');
+    final calls = <MethodCall>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const MyEar());
+    await tester.pumpAndSettle();
+    const reply = 'पानी please "now"';
+    await tester.enterText(find.byType(TextField).first, reply);
+    await tester.pumpAndSettle();
+    final action = find.text('Show as signs');
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(calls.single.method, 'signReply');
+    expect(calls.single.arguments, {
+      'page': 'https://my-ear-access.vercel.app/?player=1#dictionary',
+      'text': reply,
+    });
+    expect(find.text(reply), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('Mitra supports Hindi, search and returning to an offline tour', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyEar());

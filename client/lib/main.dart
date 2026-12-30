@@ -248,6 +248,20 @@ class _ConversationState extends State<Conversation>
     }
   }
 
+  Future<void> signsForReply() async {
+    final text = message.text.trim();
+    if (text.isEmpty) {
+      warn('Type a reply or choose a phrase first.');
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
+    await device.invokeMethod<void>('signReply', {
+      'page': '$host/?player=1#dictionary',
+      'text': text,
+    });
+  }
+
   Future<void> lessons(String page) async {
     final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
     await device.invokeMethod<void>('lessons', '$host/?player=1#$page');
@@ -469,6 +483,7 @@ class _ConversationState extends State<Conversation>
               spacing: 8,
               children: [
                 action('Speak', speak),
+                action('Show as signs', signsForReply),
                 action('Clear', () async {
                   message.clear();
                   setState(() => caption = '');

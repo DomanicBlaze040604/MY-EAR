@@ -14,12 +14,20 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 try {
                     when (call.method) {
-                        "lessons" -> {
-                            val page = Uri.parse(call.arguments as String)
+                        "lessons", "signReply" -> {
+                            val reply = call.method == "signReply"
+                            val page = Uri.parse(if (reply) requireNotNull(call.argument<String>("page"))
+                                                 else call.arguments as String)
                             require(page.scheme == "https" && !page.host.isNullOrBlank() &&
-                                page.userInfo == null && page.path == "/" &&
+                                page.userInfo == null && page.path == "/" && page.query == "player=1" &&
                                 page.fragment in listOf("lessons", "dictionary"))
-                            startActivity(Intent(this, LessonsActivity::class.java).setData(page))
+                            val screen = Intent(this, LessonsActivity::class.java).setData(page)
+                            if (reply) {
+                                val text = requireNotNull(call.argument<String>("text"))
+                                require(page.fragment == "dictionary" && text.isNotBlank() && text.length <= 4096)
+                                screen.putExtra("reply", text)
+                            }
+                            startActivity(screen)
                         }
                         "bluetooth" -> startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                         "hearing" -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

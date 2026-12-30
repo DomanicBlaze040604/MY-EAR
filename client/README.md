@@ -11,6 +11,8 @@ Tap the smiling ear in the app bar to open **Ask Mitra**. Browse the offline Hin
 
 The default client works independently for local captions, phrase cards, spoken replies, emergency dialling and SMS drafting. Speech services may process audio online. The contact number is stored in ordinary device preferences. Save an empty number to clear it.
 
+Type a reply or use a caption, then choose **Show as signs** beside **Speak**. This opens the in-app dictionary with the text ready for review. The configured MY-EAR page receives the message after it loads. The web address stays free of reply text. Only configure servers you trust.
+
 **Sign videos** opens lessons or the dictionary inside MY-EAR. Android uses WebView and iOS uses WKWebView. Both use the configured MY-EAR origin or the live site by default. Choosing a lesson loads embedded ISLRTC videos from YouTube. Quizzes save correct answers locally in this web view. Use Back to MY-EAR or Done to leave. Android also offers shortcuts to system Bluetooth and accessibility settings.
 
 Use **Connect to server** and enter `https://my-ear-access.vercel.app` for shared caption rooms and the web tools. Speech games and My progress open the connected server's web app and use the browser's local storage. The translator is available at [Translate](https://my-ear-access.vercel.app/#translate). To configure a server at build time, set MYEAR_URL to the reachable HTTPS origin of the running API without a trailing slash.

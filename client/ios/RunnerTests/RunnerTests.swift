@@ -4,6 +4,17 @@ import XCTest
 final class RunnerTests: XCTestCase {
   let page = URL(string: "https://my-ear.example/?player=1#lessons")!
 
+  func testReplyIsDataForTheChosenDictionaryOnly() throws {
+    let target = URL(string: "https://my-ear.example/?player=1#dictionary")!
+    let other = URL(string: "https://other.example/?player=1#dictionary")!
+    let text = "पानी 'please' " + String(UnicodeScalar(34)) + " पानी"
+    let script = try XCTUnwrap(LessonNavigation.replyScript(text, destination: target, page: target))
+    let encoded = script.dropFirst("dictionary(".count).dropLast("[0])".count)
+    XCTAssertEqual(try JSONDecoder().decode([String].self, from: Data(encoded.utf8)), [text])
+    XCTAssertNil(LessonNavigation.replyScript(text, destination: other, page: target))
+    XCTAssertNil(LessonNavigation.replyScript(text, destination: page, page: page))
+  }
+
   func testInlineVideoStaysInFrame() {
     let embed = URL(string: "https://www.youtube-nocookie.com/embed/lesson")!
     XCTAssertTrue(LessonNavigation.allows(embed, mainFrame: false, page: page))

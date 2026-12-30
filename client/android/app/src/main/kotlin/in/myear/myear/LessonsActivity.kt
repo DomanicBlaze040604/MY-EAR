@@ -55,6 +55,14 @@ class LessonsActivity : Activity() {
                         url.path != "/" || url.query != page.query
                 }
 
+                override fun onPageFinished(view: WebView, url: String) {
+                    if (url != page.toString() || view.url != url || page.fragment != "dictionary") return
+                    val reply = intent.getStringExtra("reply") ?: return
+                    intent.removeExtra("reply")
+                    val argument = org.json.JSONObject.quote(reply)
+                    view.evaluateJavascript("dictionary(" + argument + ")", null)
+                }
+
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     warning.visibility = View.GONE
                 }

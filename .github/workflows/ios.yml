@@ -10,8 +10,8 @@ permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-15
-    timeout-minutes: 25
+    runs-on: macos-15-intel
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: client
@@ -24,6 +24,7 @@ jobs:
           flutter-version: '3.35.7'
           cache: true
       - run: flutter pub get
+      - run: flutter test
       - name: Prepare the app icon catalog
         run: swift tool/ios_icons.swift
       - name: Build the simulator application
