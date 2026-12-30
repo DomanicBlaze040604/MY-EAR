@@ -56,7 +56,7 @@ Choose **Text to voice**, enter a message and select **Speak text**. Try `नम
 
 | Tool | How to use it | What it recognizes |
 | --- | --- | --- |
-| **Match personal signs** | Enter a phrase, record a two-second example and repeat it with **Match sign**. Review the text before **Speak reply**. Replay or remove examples. | Your own movements. The app compares one or two hands over time using dynamic time warping. Up to 20 examples stay in memory until the panel closes. |
+| **Match personal signs** | Enter a phrase, record a two-second example and repeat it with **Match sign**. Review the text before **Speak reply**. Choose **Start continuous matching** to combine repeated signs. Move both hands out of frame for at least half a second between signs. Choose **Stop continuous matching**, edit the reply and select **Animate my reply** to replay taught hand movements in sequence. Missing words are listed. Replay or remove individual examples. | Your own movements. The app compares one or two hands over time using dynamic time warping. Up to 20 examples stay in memory until the panel closes. |
 | **Gesture shortcuts** | Hold a pose until a message appears. Edit the reply before speaking it. | Seven preset shortcuts, including thumbs up, open palm and pointing up. Their meanings are app conventions, separate from the ISL dictionary. |
 
 ## Speech games and progress
@@ -488,7 +488,7 @@ done
 | Evidence | Scope |
 | --- | --- |
 | [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
-| [Translation](tools/translate.cjs) and [motion](tools/signs.cjs) | Character suggestions, simulated dictation and voice requests, video selection and personal sign matching |
+| [Translation](tools/translate.cjs) and [motion](tools/signs.cjs) | Character suggestions, simulated dictation and voice requests, video selection, course progress, continuous matching and hand animation using synthetic landmarks |
 | [Browser flows](tools/browser.cjs) | Two viewport sizes, QR, captions, glossary corrections, classroom mode, exports, postings, booking and offline reload |
 | [Visits](tools/visit.cjs) and [personal calls](tools/family.cjs) | Two- and three-party WebRTC with synthetic media, text, captions and disconnection |
 | [Daily tools](tools/daily.cjs) and [device tests](tools/device.cjs) | Journal, lessons, voice practice, virtual passkeys, simulated location, Bluetooth, vibration and impact |

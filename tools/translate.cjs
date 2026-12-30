@@ -135,6 +135,31 @@ const [letter, points] = samples[0] || [
     await click("Backspace");
     assert.equal(await p.getByLabel("Signed message").inputValue(), "");
     await close();
+    await p.click("#personal");
+    await p.evaluate(async (landmarks) => {
+      const { GestureRecognizer } = await import("/vendor/dist/vision_bundle.mjs");
+      GestureRecognizer.createFromOptions = async () => ({
+        recognizeForVideo: () => ({
+          landmarks: window.remaining === undefined || window.remaining-- > 0 ? landmarks : []
+        }),
+        close() {},
+      });
+    }, hands(points));
+    await click("Start camera");
+    await p.getByLabel("Phrase to speak").fill("water");
+    await click("Record example");
+    await p.getByText("Replay · water").waitFor();
+    await p.evaluate(() => { window.remaining = 14; });
+    await click("Start continuous matching");
+    await p.getByText(/Added water/).waitFor();
+    await click("Stop continuous matching");
+    assert.equal(await p.getByLabel("Review the match").inputValue(), "water");
+    await p.getByLabel("Review the match").fill("water again water");
+    await click("Animate my reply");
+    await p.getByText("Skipped untrained words · again").waitFor();
+    await p.getByText("2 / 2 · water").waitFor();
+    await click("Stop animation");
+    await close();
     await p.goto(url + "?player=1#lessons");
     await click("Watch At the hospital");
     assert.match(await frame.getAttribute("src"), /SlORjr0kUM4/);

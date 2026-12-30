@@ -41,7 +41,9 @@ jobs:
           node tools/browser.cjs
           node tools/visit.cjs
           node tools/family.cjs
-          node tools/daily.cjs
+          sudo apt-get install -y espeak-ng
+          espeak-ng -v en-us -s 135 -w /tmp/myear.wav "Hello, please bring me a glass of water. Thank you."
+          MEDIA=/tmp/myear.wav node tools/daily.cjs
           node tools/device.cjs
   mobile:
     runs-on: ubuntu-24.04

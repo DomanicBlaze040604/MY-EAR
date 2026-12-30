@@ -34,7 +34,7 @@ module.exports = async function testVideo(browser,base){
     await p.getByText("Create subtitles",{exact:true}).click();
     await p.getByText("Download SRT",{exact:true}).waitFor({timeout:150000});
     const edit=p.locator(".cue textarea").first();
-    const text=await edit.inputValue();
+    const text=await p.locator(".cue textarea").evaluateAll(fields=>fields.map(f=>f.value).join(" "));
     assert.match(text,/water/i);
     await edit.fill("Hello नमस्ते");
     for(const ext of ["SRT","VTT"]){
