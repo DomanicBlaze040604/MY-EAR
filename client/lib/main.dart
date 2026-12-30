@@ -467,6 +467,8 @@ class _ConversationState extends State<Conversation>
                     action('Visits', () => open('$base/#care')),
                     action('ISL tools', () => open('$base/#learn')),
                     action('Daily care', () => open('$base/#health')),
+                    action('Speech games', () => open('$base/#practice')),
+                    action('My progress', () => open('$base/#progress')),
                   ],
                 ),
               ] else ...[

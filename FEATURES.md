@@ -4,6 +4,12 @@
 
 The website is a pilot. Use fictional information to explore care and booking flows. A browser test with a simulated camera, microphone or sensor checks the software flow only. It cannot establish accuracy, clinical safety or support on your device.
 
+## Guided speech practice
+
+[Launch games](https://my-ear-access.vercel.app/#practice) · [View progress](https://my-ear-access.vercel.app/#progress)
+
+Four Hindi and English exercises cover word order, listening to similar sounds, tapping a syllable rhythm and recording a phrase for self-review. Single-skill and mixed sessions offer 3, 5, 8 or 10 rounds. Saved results support pause, resume, early finish, retries, a daily goal, a seven-day activity chart, streaks, skill trends and JSON export. Skips are separate. Progress is local to the browser profile. No recordings are stored in the history. These games are not diagnostic or therapist-supervised.
+
 ## Translate
 
 [Open Translate](https://my-ear-access.vercel.app/#translate) on the web. No account required.

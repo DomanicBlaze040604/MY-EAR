@@ -9,7 +9,7 @@ flutter run
 
 The default client works independently for local captions, phrase cards, spoken replies, emergency dialling and SMS drafting. Speech services may process audio online. The contact number is stored in ordinary device preferences. Save an empty number to clear it.
 
-Use **Connect to server** and enter `https://my-ear-access.vercel.app` for shared caption rooms and the web tools. The translator is available at [Translate](https://my-ear-access.vercel.app/#translate). To configure a server at build time, set MYEAR_URL to the reachable HTTPS origin of the running API without a trailing slash.
+Use **Connect to server** and enter `https://my-ear-access.vercel.app` for shared caption rooms and the web tools. Speech games and My progress open the connected server's web app and use the browser's local storage. The translator is available at [Translate](https://my-ear-access.vercel.app/#translate). To configure a server at build time, set MYEAR_URL to the reachable HTTPS origin of the running API without a trailing slash.
 
 ```sh
 flutter run --dart-define=MYEAR_URL="$MYEAR_URL"

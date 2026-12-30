@@ -2,7 +2,7 @@
 
 **Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
-[Open MY-EAR](https://my-ear-access.vercel.app/) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
+[Open MY-EAR](https://my-ear-access.vercel.app/) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
 
 Start a shared caption room, type a reply to speak aloud, fingerspell a message or look up Indian Sign Language (ISL) videos. These tools work without an account. Sign in for appointments and the community board. **There are no payments, subscriptions or paid tiers.**
 
@@ -56,6 +56,23 @@ Choose **Text to voice**, enter a message and select **Speak text**. Try `नम
 | --- | --- | --- |
 | **Match personal signs** | Enter a phrase, record a two-second example and repeat it with **Match sign**. Review the text before **Speak reply**. Replay or remove examples. | Your own movements. The app compares one or two hands over time using dynamic time warping. Up to 20 examples stay in memory until the panel closes. |
 | **Gesture shortcuts** | Hold a pose until a message appears. Edit the reply before speaking it. | Seven preset shortcuts, including thumbs up, open palm and pointing up. Their meanings are app conventions, separate from the ISL dictionary. |
+
+## Speech games and progress
+
+Open [Speech games](https://my-ear-access.vercel.app/#practice) under Practice and daily care. Select **English** or **हिन्दी**, then choose 3, 5, 8 or 10 rounds. A mixed session cycles through the games in order. A shorter session may include only some of them.
+
+| Game | How to play | What counts |
+| --- | --- | --- |
+| Build a phrase | Arrange shuffled words, undo a choice or hear a prompt. Read your sentence aloud. | Exact word order when you submit |
+| Steady syllables | Say each syllable as you tap at a comfortable pace. Restart the rhythm to retry. | Every tap interval within 25% of your average. Speech itself is not scored. |
+| Sound pairs | Hear one of two similar words and choose what you heard. Reveal the word for visual review. | Correct selection. Revealing skips the scored round. |
+| Speak and compare | Listen to an example, record up to 15 seconds and play your own voice back. You can record again before rating it. | Your choice of comfortable or needs more practice |
+
+**Pause and resume.** Each submitted round saves immediately in this browser. Reopen Speech games after closing the panel or refreshing the page. Finish early to keep completed rounds. Skipped rounds count towards neither the daily goal nor skill scores.
+
+**[My progress](https://my-ear-access.vercel.app/#progress)** shows a seven-day chart, a goal of 3–20 practiced rounds, consecutive practice days and separate skill totals. After ten attempts per skill, compare the last five with the preceding five. The last ten sessions offer retries for missed, skipped or unfinished rounds. Export the full history as JSON or clear speech progress separately from lesson progress.
+
+**Privacy.** Results, built-in prompts, dates and goals are stored in local browser storage. They are shared across users of that browser profile and can disappear if you clear site data. Raw recordings are discarded when the round closes. Use a personal profile. The activities are self-guided practice and do not measure clinical improvement or replace a speech-language professional.
 
 ## Caption rooms
 
