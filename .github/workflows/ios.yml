@@ -1,0 +1,57 @@
+name: MY-EAR iPhone simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['client/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['client/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          cache: true
+      - run: flutter pub get
+      - name: Prepare the app icon catalog
+        run: swift tool/ios_icons.swift
+      - name: Build the simulator application
+        run: flutter build ios --debug --simulator
+      - name: Launch MY-EAR and run native tests
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          all_devices=json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for runtime,rows in sorted(all_devices.items(), reverse=True)
+                     if "iOS-" in runtime for d in rows if d["name"].startswith("iPhone")))
+          ')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/ios/iphonesimulator/Runner.app
+          pid=$(xcrun simctl launch "$device" in.myear.myear | awk '{print $NF}')
+          sleep 10
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot build/ios/launch.png
+          xcrun simctl terminate "$device" in.myear.myear
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "platform=iOS Simulator,id=$device" -only-testing:RunnerTests \
+            CODE_SIGNING_ALLOWED=NO
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app build/ios/MY-EAR-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-ear-ios-simulator
+          path: |
+            client/build/ios/MY-EAR-simulator.zip
+            client/build/ios/launch.png
+          if-no-files-found: error

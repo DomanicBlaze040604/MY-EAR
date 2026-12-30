@@ -2,6 +2,19 @@ import Flutter
 import UIKit
 import WebKit
 
+enum LessonNavigation {
+  static func validPage(_ url: URL) -> Bool {
+    url.scheme == "https" && !(url.host ?? "").isEmpty && url.user == nil
+      && url.password == nil && url.path == "/" && url.query == "player=1"
+      && ["lessons", "dictionary"].contains(url.fragment ?? "")
+  }
+
+  static func allows(_ url: URL, mainFrame: Bool, page: URL) -> Bool {
+    if !mainFrame { return ["https", "about", "blob"].contains(url.scheme ?? "") }
+    return validPage(url) && url.host == page.host && url.port == page.port
+  }
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   override func application(
@@ -17,8 +30,7 @@ import WebKit
           return
         }
         guard let root = root, let raw = call.arguments as? String,
-              let url = URL(string: raw), url.scheme == "https", url.host != nil,
-              url.user == nil, url.path == "/", ["lessons", "dictionary"].contains(url.fragment ?? "") else {
+              let url = URL(string: raw), LessonNavigation.validPage(url) else {
           result(FlutterError(code: "invalid", message: "Check the server address.", details: nil))
           return
         }
@@ -73,12 +85,7 @@ private final class LessonScreen: UIViewController, WKNavigationDelegate {
       decisionHandler(.cancel)
       return
     }
-    if !target.isMainFrame {
-      decisionHandler(["https", "about", "blob"].contains(url.scheme ?? "") ? .allow : .cancel)
-      return
-    }
-    let allowed = url.scheme == "https" && url.host == page.host && url.port == page.port
-      && url.path == "/" && url.query == page.query
+    let allowed = LessonNavigation.allows(url, mainFrame: target.isMainFrame, page: page)
     decisionHandler(allowed ? .allow : .cancel)
   }
 }

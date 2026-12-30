@@ -22,3 +22,15 @@ flutter run --dart-define=MYEAR_URL="$MYEAR_URL"
 In a group, select **Use as reply** and review a caption before sending. Invitations open the web reader. Test real speech permissions, Hindi voices, SMS, TalkBack and VoiceOver on phones before distribution. The example debug workflow has no public server configured. Store signing and organizational identifiers require the publisher's accounts.
 
 The [Wear OS module](android/wear/) runs local sound and motion checks on a watch without connecting to the phone. See [build and safety notes](../README.md#wear-os). The watch and phone use separate debug APKs.
+
+## iPhone simulator
+
+On macOS with Xcode and a simulator runtime installed, run these commands from this directory.
+
+```sh
+flutter pub get
+swift tool/ios_icons.swift
+flutter build ios --debug --simulator
+```
+
+The [iPhone workflow](../.github/workflows/ios.yml) generates the icon catalog from the MY-EAR mark, builds the debug application, launches it on an iPhone simulator and runs native tests for the embedded player. Successful runs attach the simulator application and a launch screenshot. Distribution to physical devices needs Apple signing and device checks.
