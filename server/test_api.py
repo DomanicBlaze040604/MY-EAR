@@ -200,3 +200,63 @@ def test_replay_and_privacy(api):
         "invalid-secret"
         not in api.post("/api/auth/login", json={"password": "invalid-secret"}).text
     )
+
+
+def test_telemetry_and_rejections(api, capsys, monkeypatch):
+    import json
+    import re
+
+    marker = "private-fixture"
+    assert main.passwords.hash(marker).startswith("$argon2id$")
+    response = api.post("/api/logout", headers={"origin": "https://outside.example"})
+    assert response.status_code == 403
+    assert response.headers["cache-control"] == "no-store"
+    assert re.fullmatch("[0-9a-f]{32}", response.headers["x-request-id"])
+    assert api.post("/api/posts", content=b"x" * 98305).status_code == 413
+    api.get("/api/me?token=" + marker)
+    monkeypatch.setattr(main, "unavailable_until", time.monotonic() + 10)
+    assert api.get("/api/me").status_code == 503
+    assert api.get("/api/config").status_code == 200
+    lines = capsys.readouterr().out
+    assert marker not in lines
+    spans = [json.loads(line) for line in lines.splitlines() if line.startswith("{")]
+    assert {s["status"] for s in spans} >= {200, 401, 403, 413, 503}
+    assert all(set(s) == {"event", "trace", "span", "status", "route", "ms"} for s in spans)
+    assert any(s["trace"] == response.headers["x-request-id"] for s in spans)
+
+
+def test_schedule_pages_with_equal_dates(api):
+    from sqlalchemy import event
+
+    admin = login(api, True)
+    instant = main.now() + 36000
+    ids = set()
+    for i in range(25):
+        r = api.post("/api/slots", headers=admin, json={
+            "provider": "Clinic " + str(i), "service": "Audiology", "start": instant,
+        })
+        assert r.is_success
+        ids.add(r.json()["id"])
+    sql = []
+
+    def count(conn, cursor, statement, params, context, many):
+        if "JOIN" in statement and "slots" in statement:
+            sql.append(statement)
+
+    event.listen(main.engine, "before_cursor_execute", count)
+    try:
+        cursor, found, pages = {}, [], 0
+        while True:
+            result = api.get("/api/slots", headers=admin, params=cursor)
+            assert result.is_success and len(result.json()) <= 20
+            found.extend(row["id"] for row in result.json())
+            pages += 1
+            if "x-next-cursor" not in result.headers:
+                break
+            cursor = {"after": result.headers["x-next-cursor"]}
+            assert pages < 20
+        assert len(sql) == pages and pages >= 2
+        assert ids.issubset(found) and len(found) == len(set(found))
+        assert api.get("/api/slots?after=invalid", headers=admin).status_code == 422
+    finally:
+        event.remove(main.engine, "before_cursor_execute", count)

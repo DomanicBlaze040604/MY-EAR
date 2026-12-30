@@ -6,3 +6,4 @@ argon2-cffi==25.1.0
 qrcode==8.2
 email-validator==2.3.0
 webauthn==2.7.0
+opentelemetry-sdk==1.37.0

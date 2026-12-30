@@ -29,6 +29,17 @@ jobs:
           ADMIN_PASSWORD: integration-only
           REDIS_URL: redis://localhost:6379
           DATABASE_URL: postgresql+psycopg://postgres:localtest@localhost:5432/postgres
+      - name: Test the hosted PostgreSQL state implementation
+        env:
+          PGPASSWORD: localtest
+          INTEGRATION: '1'
+          ADMIN_EMAIL: staff@example.org
+          ADMIN_PASSWORD: integration-only
+          DATABASE_URL: postgresql+psycopg://postgres:localtest@localhost:5432/postgres
+          PG_STATE: '1'
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -c "CREATE SCHEMA myear; CREATE TABLE myear.cache (key text PRIMARY KEY, value text NOT NULL, expires timestamptz NOT NULL);"
+          pytest server
       - run: |
           python server/prepare.py
           npm install --no-save playwright@1.56.1

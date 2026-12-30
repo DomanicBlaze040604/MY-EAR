@@ -25,7 +25,13 @@ from io import BytesIO
 from pathlib import Path
 from typing import Literal
 
+if __package__:
+    from .telemetry import trace_api
+else:
+    from telemetry import trace_api
+
 from argon2 import PasswordHasher
+from argon2.low_level import Type
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, FastAPI, Header, Query, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
@@ -82,9 +88,12 @@ else:
         socket_timeout=4,
         socket_connect_timeout=4,
     )
-    engine = create_engine(env["DATABASE_URL"], pool_pre_ping=True)
+    engine = create_engine(
+        env["DATABASE_URL"], pool_pre_ping=True, pool_timeout=5,
+        hide_parameters=True, connect_args={"connect_timeout": 5},
+    )
 Base = declarative_base()
-passwords = PasswordHasher()
+passwords = PasswordHasher(type=Type.ID)
 dummy = passwords.hash(secrets.token_hex())
 
 
@@ -268,10 +277,8 @@ async def storage_error(request, exc):
     return JSONResponse({"detail": "Storage unavailable. Retry shortly."}, 503)
 
 
-@app.middleware("http")
-async def privacy(request, call_next):
+async def guarded_request(request, call_next):
     start = time.monotonic()
-    trace = secrets.token_hex(12)
     if request.method == "POST":
         origin = request.headers.get("origin")
         expected = env.get("PUBLIC_URL", str(request.base_url)).rstrip("/")
@@ -288,19 +295,13 @@ async def privacy(request, call_next):
         and request.url.path != "/api/config"
     ):
         return JSONResponse({"detail": "Storage unavailable. Retry shortly."}, 503)
-    response = await call_next(request)
-    if request.url.path.startswith("/api/"):
-        print(
-            json.dumps(
-                dict(
-                    trace=trace,
-                    route=getattr(request.scope.get("route"), "path", "other"),
-                    status=response.status_code,
-                    ms=round(1000 * (time.monotonic() - start)),
-                )
-            )
-        )
-        response.headers["X-Request-ID"] = trace
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def privacy(request, call_next):
+    # Apply privacy headers and safe telemetry even to rejected requests.
+    response = await trace_api(request, lambda req: guarded_request(req, call_next))
     response.headers.update(
         {
             "Cache-Control": "no-store",
@@ -599,8 +600,13 @@ def publish(
 
 
 @app.get("/api/slots")
-def schedule(user: User = Depends(current), db: Session = Depends(session)):
-    rows = db.execute(
+def schedule(
+    response: Response,
+    after: str | None = Query(None, pattern=r"^[0-9]{1,10}:[0-9]{1,10}$"),
+    user: User = Depends(current),
+    db: Session = Depends(session),
+):
+    stmt = (
         select(Slot, User.email, Visit)
         .outerjoin(User, Slot.patient == User.id)
         .outerjoin(Visit, Visit.slot == Slot.id)
@@ -612,8 +618,20 @@ def schedule(user: User = Depends(current), db: Session = Depends(session)):
             | (Slot.owner == user.id)
             | (Visit.interpreter == user.id),
         )
-        .order_by(Slot.start)
+        .order_by(Slot.start, Slot.id)
     )
+    if after is not None:
+        instant, sid = map(int, after.split(":"))
+        if max(instant, sid) > 2147483647:
+            raise HTTPException(422, "Invalid cursor")
+        stmt = stmt.where(
+            (Slot.start > instant) | ((Slot.start == instant) & (Slot.id > sid))
+        )
+    rows = db.execute(stmt.limit(21)).all()
+    if len(rows) > 20:
+        rows = rows[:20]
+        last = rows[-1][0]
+        response.headers["X-Next-Cursor"] = f"{last.start}:{last.id}"
     return [
         dict(
             id=s.id,

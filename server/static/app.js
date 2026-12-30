@@ -46,7 +46,7 @@ function show(title) {
   $("error").textContent = "";
   if (!modal.open) modal.showModal();
 }
-async function api(path, data, headers = {}) {
+async function api(path, data, headers = {}, page = null) {
   const res = await fetch("/api/" + path, {
     signal: AbortSignal.timeout(20000),
     method: data ? "POST" : "GET",
@@ -67,6 +67,7 @@ async function api(path, data, headers = {}) {
       typeof d.detail === "string" ? d.detail : "Please check your entries",
     );
   }
+  if (page) page.next = res.headers.get("X-Next-Cursor");
   return res.json();
 }
 const config = api("config")
@@ -121,11 +122,13 @@ function loading(title, refreshOnly) {
   panel.setAttribute("role", "status");
   return panel;
 }
-async function schedule(refreshOnly = false) {
+async function schedule(refreshOnly = false, after = null) {
   await config;
   if (!signedIn) return auth(schedule);
   const panel = loading("Schedule", refreshOnly);
-  const [me, slots] = await Promise.all([api("me"), api("slots")]);
+  const page = {};
+  const path = "slots" + (after ? "?after=" + encodeURIComponent(after) : "");
+  const [me, slots] = await Promise.all([api("me"), api(path, undefined, {}, page)]);
   if (panel && (!modal.open || !panel.isConnected)) return;
   if (
     refreshOnly === true &&
@@ -156,12 +159,15 @@ async function schedule(refreshOnly = false) {
             {},
             { "Idempotency-Key": key },
           );
-          await schedule(true);
+          await schedule(true, after);
         },
         a,
       );
     }
   }
+  if (after) button("First appointments", () => schedule());
+  if (page.next) button("Later appointments", () => schedule(false, page.next));
+  if (after || page.next) modal.scrollTop = 0;
   if (me.staff) {
     node("h3", "Offer a slot");
     const name = node("input", "");

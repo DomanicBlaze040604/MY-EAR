@@ -12,10 +12,24 @@ module.exports = async function guideChecks(browser, base) {
     try {
       await page.addInitScript(()=>{
         window.requested=0;
+        window.pageShifts=0;
+        if (PerformanceObserver.supportedEntryTypes.includes("layout-shift")) {
+          new PerformanceObserver(entries=>{
+            for(const entry of entries.getEntries()) {
+              if(!entry.hadRecentInput)window.pageShifts+=entry.value;
+            }
+          }).observe({type:"layout-shift",buffered:true});
+        }
         for(const method of ["getUserMedia","getDisplayMedia"])
           navigator.mediaDevices[method]=async()=>{window.requested++;throw Error("No consent")};
       });
-      await page.goto(base+"#guide");
+      await page.goto(base);
+      await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector(".preview img").decode()});
+      await page.waitForTimeout(250);
+      const shift=await page.evaluate(()=>window.pageShifts);
+      assert.ok(shift<.01,"Unexpected landing-page shift "+shift);
+      console.log("Landing shift at",width,shift);
+      await page.goto(base+"?tour=1#guide");
       assert.equal(await guide.locator(".guideMatches button").count(),31);
       const input=guide.locator("input");
       await input.fill("How do I play speech games?");

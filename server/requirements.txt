@@ -9,3 +9,4 @@ qrcode==8.2
 email-validator==2.3.0
 fakeredis==2.32.1
 webauthn==2.7.0
+opentelemetry-sdk==1.37.0
