@@ -16,4 +16,14 @@ Hosted snapshots run at 20:30 UTC. Confirm jobs in cron.job_run_details. A priva
 
 For Compose, set BACKUP_KEY_FILE to the absolute path of a protected file containing a random passphrase of at least 32 characters. Store another copy separately. Run `ops/database backup` then `ops/database restore PATH_TO_ARCHIVE`. The latter checks row counts in a newly created database and leaves the active database unchanged. To switch after review set PGDATABASE to the recovered name, clear stale sessions and restart the API. Retain the old database for rollback. Optional systemd unit files assume /srv/myear and /etc/myear/backup.env. They are examples for self-hosting. A local backup and isolated restore was exercised.
 
-Each completed API request logs route template, request ID, status and elapsed milliseconds. Pipe structured log lines to `python ops/p95.py`. Exit 1 flags a route above P95_MS and exit 2 means no samples. Automatic production alerts, stress and failover testing, independent backup monitoring and disaster-recovery rehearsal are outstanding.
+Each completed API request logs route template, request ID, status and elapsed milliseconds. Pipe structured log lines to `python ops/p95.py`. Exit 1 flags a route above P95_MS and exit 2 means no samples. The [32-point review](CHECKLIST.md) maps checks to the running environments.
+
+## Monitoring and recovery
+
+Run `python3 ops/monitor.py` for the same anonymous checks as the six-hour [GitHub workflow](../.github/workflows/monitor.yml). It makes no writes and sends no credentials. The default end-to-end probe threshold is 1,500 ms. Configure GitHub Actions notifications for the intended operators. A failed probe is a signal to investigate network, database and regional health. No automatic rollback runs on a scheduled latency spike.
+
+As owner run [check-snapshots.sql](check-snapshots.sql) in the MY-EAR project. All five columns should be true. This read-only check returns no account data. Verify restores in isolation. Stress and failover testing, independent off-site backup monitoring and disaster-recovery rehearsal are outstanding.
+
+## Release guard
+
+For an authenticated operator-controlled release, capture the currently healthy production deployment ID before deploying. Supply VERCEL_ORG_ID, VERCEL_PROJECT_ID and VERCEL_TOKEN through a trusted local environment or a protected release runner. Never expose the token to an untrusted workflow. After deploying, run `python3 ops/guard.py "$NEW_DEPLOYMENT_ID" "$PREVIOUS_DEPLOYMENT_ID"` while that release has exclusive deployment access. Use the immediate predecessor on Hobby. The script verifies the project, production alias, order and readiness. It retries smoke checks and rechecks the live ID before requesting rollback, then verifies the restored alias and health. Exit status 1 means the new release failed even if the prior release recovered. Application rollback never changes database records. See [Vercel rollback behavior](https://vercel.com/docs/deployments/rollback-production-deployment).

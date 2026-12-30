@@ -452,7 +452,7 @@ section p a {
     font-size: 1rem;
     gap: 6px;
   }
-  .logo svg {
+  .logo img {
     width: 30px;
   }
 }
@@ -641,6 +641,7 @@ dialog audio {max-width:100%}
 }
 .footBrand,.backTop {display:flex;align-items:center;gap:8px}
 .footBrand {font-size:1.2rem;font-weight:900;letter-spacing:-.045em}
+.footBrand img {background:white;border-radius:12px;padding:3px}
 .footLine {color:#d3dcfc}
 .backTop {font-weight:600;min-height:48px;justify-self:start}
 .backTop svg {width:17px}

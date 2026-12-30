@@ -1,6 +1,6 @@
 # MY-EAR feature checklist
 
-[Use the free web app](https://my-ear-access.vercel.app/) · [Run locally](README.md) · [Data permissions](SOURCES.md)
+[Use the free web app](https://my-ear-access.vercel.app/) · [Run locally](README.md) · [32 production checks](ops/CHECKLIST.md) · [Data permissions](SOURCES.md)
 
 The website is a pilot. Use fictional information to explore care and booking flows. A browser test with a simulated camera, microphone or sensor checks the software flow only. It cannot establish accuracy, clinical safety or support on your device.
 
@@ -81,7 +81,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 | Jobs | Staff publish openings and members browse them, plus the NCS link | Role tests. No recruiting or placement service. |
 | Clinic and admin | Staff schedule, see bookings on their own slots, assign interpreters and publish jobs. Admin sees account and booking totals. | API and browser. No enterprise tenant provisioning. |
 | Mobile | Flutter captions, speech, phrase cards, SOS, trusted contact, server selection, caption rooms, embedded ISL lessons and video dictionary, Android Bluetooth and accessibility settings | Widget tests cover launch requests. Native playback still needs device checks. No store release. Other tools run in the web app. |
-| Infrastructure | Vercel FastAPI and static CDN, Supabase PostgreSQL, expiry jobs and private daily snapshots, Redis in Compose | [Deployment and recovery](ops/README.md). No paid services or subscriptions. |
+| Infrastructure | Vercel FastAPI and static CDN, Supabase PostgreSQL, expiry jobs and private daily snapshots, Redis in Compose, paginated appointments, OpenTelemetry logs and scheduled public performance checks | [Deployment and recovery](ops/README.md). No paid services or subscriptions. |
 
 ## Outstanding integrations
 

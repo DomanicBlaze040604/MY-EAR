@@ -4,7 +4,7 @@
     <application
         android:label="MY-EAR"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/myear_logo">
         <activity android:name=".LessonsActivity"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:exported="false" />

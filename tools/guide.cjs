@@ -30,6 +30,9 @@ module.exports = async function guideChecks(browser, base) {
       await page.goto(base);
       await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector(".preview img").decode()});
       await page.waitForTimeout(250);
+      await page.locator(".logo img").evaluate(image=>image.decode());
+      assert.equal(await page.locator(".footBrand img").getAttribute("src"),"/my-ear.svg");
+      assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"),"/my-ear.svg");
       const shift=await page.evaluate(()=>window.pageShifts);
       assert.ok(shift<.01,"Unexpected landing-page shift "+shift);
       console.log("Landing shift at",width,shift);

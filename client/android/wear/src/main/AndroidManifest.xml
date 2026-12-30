@@ -4,7 +4,7 @@
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <application android:label="MY-EAR" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+    <application android:icon="@drawable/myear_logo" android:label="MY-EAR" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <activity android:name=".WatchActivity" android:exported="true">
             <intent-filter>

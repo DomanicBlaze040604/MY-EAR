@@ -1,5 +1,9 @@
 # MY-EAR
 
+<img src="server/static/my-ear.svg" alt="MY-EAR ear and speech bubble logo" width="96" height="96">
+
+[32 production checks](ops/CHECKLIST.md) · [Availability and response time](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/monitor.yml)
+
 **Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
 [Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
@@ -426,7 +430,7 @@ Routes are relative to the app origin. Use JSON request bodies and same-origin c
 | `POST /api/end` | Send `room` and the private `X-Owner` header to end the room. |
 | `POST /api/calls` | Create separate host and guest keys for a personal call. |
 | `POST /api/calls/end` | Invalidate both keys using the host's `X-Call` header. |
-| `GET /api/slots` | Signed-in schedule filtered by availability and participant. The slot owner can see the booked member's email. |
+| `GET /api/slots` | Signed-in schedule filtered by availability and participant. Up to 20 slots ordered by start and ID. Pass the response header `X-Next-Cursor` as `?after=` for the next page. The slot owner can see the booked member's email. |
 | `POST /api/slots` | Staff submit `provider`, `service` and `start` for a future opening within one year. |
 | `POST /api/slots/{sid}/{action}` | `book` or `cancel` a future slot. A slot owner cannot book their own opening. |
 | `POST /api/visits/{sid}/interpreter` | Provider assigns a separate staff member by email or sends a null email to remove the assignment. |
@@ -472,7 +476,7 @@ with httpx.Client(base_url="http://localhost:3000/api/", timeout=15) as api:
 From the repository root with the Python environment activated, run the API and source adapter checks.
 
 ```bash
-python -m pytest -q server tools
+python -m pytest -q server tools ops
 node tools/signs.cjs
 ```
 
@@ -536,8 +540,9 @@ The public web app was deployed to **Vercel Hobby** with a **Supabase Free** Pos
 
 - **Hosted database.** Scheduled jobs remove expired temporary rows every minute, prune older booking keys hourly and run an owner-only snapshot at 20:30 UTC daily. Check job outcomes in `cron.job_run_details`. The seven-day snapshots help recover accidental changes. Independent off-site backups and a hosted restore drill remain open.
 - **Self-hosted database.** After configuring `BACKUP_KEY_FILE`, run `ops/database backup` and save the returned path. Run `ops/database restore PATH_TO_ARCHIVE` with a trusted archive to restore into a new database. The script checks row counts and leaves the active database unchanged. A local encrypted backup and isolated restore was exercised. See [the runbook](ops/README.md) before switching databases.
+- **Monitoring.** The [public monitor](.github/workflows/monitor.yml) checks the homepage, production configuration and anonymous account response every six hours. Its p95 covers only the configuration probe. OpenTelemetry server spans emit a limited JSON field set for each API route. See [operations](ops/README.md) for release checks and rollback.
 - **Latency.** Run `docker compose logs --no-log-prefix api | python3 ops/p95.py` to summarize JSON request logs. Exit 1 indicates a route above the configured threshold, and exit 2 indicates no samples. This measures API handling time, which excludes speech recognition and most network delay.
-- **Performance.** The app uses WebP illustrations with dimensions, lazy loading for the clinic image, on-demand camera assets, debounced sign lookup, loading states, paginated community posts and joined schedule queries. The board shows a pending post while saving. Validate compression, layout stability, database capacity and tail latency under representative traffic before making performance claims.
+- **Performance.** The app uses WebP illustrations with dimensions, lazy loading for the clinic image, on-demand camera assets, debounced sign lookup, loading states, paginated community posts and joined schedule queries. The board shows a pending post while saving. The live CDN served Brotli for HTML, scripts and styles. Browser tests measure initial layout shifts. Database capacity and real-user tail latency still need representative traffic.
 
 ## Troubleshooting
 
@@ -567,9 +572,13 @@ The [full checklist](FEATURES.md) distinguishes software tests from device, prov
 | Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and Apple Watch support |
 | Safety | Validated sound classification, background monitoring, reliable fall detection and emergency service integrations |
 | Community and clinics | Identity checks, abuse reporting and moderation operations, clinic tenant isolation, job placement and insurance claims assistance |
-| Operations and release | Account recovery, independent hosted backups, disaster recovery exercises, load and failover tests, automated alerts, privacy review, accessibility evaluation with users, real-device testing and store distribution |
+| Operations and release | Account recovery, independent hosted backups, disaster recovery exercises, load and failover tests, on-call escalation, privacy review, accessibility evaluation with users, real-device testing and store distribution |
 
 The project remains free. Payments and subscriptions are intentionally outside the product scope. [Pilot goals](PILOT.md) describe what to measure before claiming adoption or clinical benefits.
+
+## Logo and mascot
+
+The [web mark](server/static/my-ear.svg) combines a cobalt speech bubble, a white ear and mint sound bars. Use this SVG for the web and the [transparent master PNG](client/assets/my-ear.png) in Flutter. Preserve its square proportions. The Android phone and Wear OS packages use matching vector drawables. The smiling gold ear named Mitra is the interactive help guide, separate from the app icon.
 
 ## Sources and contributions
 

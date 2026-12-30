@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" role="img" aria-label="MY-EAR">
+  <path fill="#0738df" d="M18 91 C7 82 2 69 2 55 C2 25 25 2 55 2 C85 2 109 25 109 55 C109 84 86 105 56 105 C48 105 41 103 34 101 L15 110 C12 111 9 109 11 105 Z"/>
+  <g stroke-linecap="round" fill="none">
+    <path stroke="#fff" stroke-width="6.5" d="M42 39 C46 26 57 19 67 19 C80 19 91 29 91 43 C91 56 82 62 76 68 C69 75 70 81 64 86 C55 94 40 87 48 75 M52 48 C52 40 59 33 67 33 C74 33 78 38 78 45 C78 53 73 56 67 58 C61 60 59 64 60 69"/>
+    <path stroke="#49f3ca" stroke-width="7.4" d="M20 57 V66 M30 47 V66 M40 53 V66"/>
+  </g>
+</svg>

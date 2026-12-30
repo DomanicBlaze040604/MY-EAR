@@ -2,6 +2,8 @@
 
 ## Included
 
+* **Visual identity.** The transparent ear and speech-bubble master was generated for MY-EAR. The web SVG and Android drawables are vector interpretations of it. Mitra's waving ear is drawn directly in the page and in Flutter.
+
 * **Hindi input.** [AI4Bharat Aksharantar](https://huggingface.co/datasets/ai4bharat/Aksharantar), revision e418c1fc928d9f5393af33268472cf20c1891be8. Credit Yash Madhani, Sushane Parthan, Priyanka Bedekar, Ruchi Khapra, Anoop Kunchukuttan, Pratyush Kumar and Mitesh Shantadevi Khapra, *Aksharantar, Towards Building Open Transliteration Tools for the Next Billion Users*. The card specifies CC BY for manually collected pairs. Preserve this credit and the [CC BY 4.0 link](https://creativecommons.org/licenses/by/4.0/). Run `python tools/hindi.py hin.zip` against the original Hindi archive to reproduce the lookup. We select only AK-Freq training rows, restrict scripts and word length, lowercase keys, deduplicate and add 37 everyday spellings. The result contains 9,074 entries. This lookup cannot translate sentences or recognize speech.
 * **Gestures.** [Google MediaPipe](https://github.com/google-ai-edge/mediapipe), Tasks Vision 0.10.21 and the [Gesture Recognizer model card](https://huggingface.co/litert-community/MediaPipe-GestureRecognizer), Apache 2.0. The model hash matches the card. Our English shortcut meanings are application choices. These poses do not represent an ISL vocabulary. No camera frames are submitted to the app server.
 * **QR.** [cozmo/jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache 2.0, for scanning. Python qrcode and Flutter qr_flutter generate invitations. Runtime files downloaded by server/prepare.py are unmodified. License copies live under server/static/vendor.

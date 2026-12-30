@@ -366,7 +366,18 @@ class _ConversationState extends State<Conversation>
     final heading = Theme.of(context).textTheme.titleLarge;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('MY-EAR'),
+        titleSpacing: 12,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/my-ear.png', width: 38, height: 38, excludeFromSemantics: true),
+              const SizedBox(width: 6),
+              const Text('MY-EAR', style: TextStyle(fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: hindi ? 'मित्र से पूछें' : 'Ask Mitra',
