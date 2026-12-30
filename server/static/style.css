@@ -606,3 +606,6 @@ dialog audio {max-width:100%}
 .lessonRow {border-top:1px solid var(--line); padding:12px 0}
 .lessonRow h3 {margin:0 0 6px}
 #body iframe {min-height:200px; display:block; background:#121823}
+.lessonPlayer > [hidden] {display:none!important}
+.lessonHub {margin:auto; max-width:560px; padding:36px 18px}
+.lessonHub button {margin:8px}

@@ -78,7 +78,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 | Community | Post, read, paginate and remove own messages | API and browser. Admin can remove posts. |
 | Jobs | Staff publish openings and members browse them, plus the NCS link | Role tests. No recruiting or placement service. |
 | Clinic and admin | Staff schedule, see bookings on their own slots, assign interpreters and publish jobs. Admin sees account and booking totals. | API and browser. No enterprise tenant provisioning. |
-| Mobile | Flutter captions, speech, phrase cards, SOS, trusted contact, server selection, caption rooms, web handoff | Two widget tests and analysis. No store release. Other tools run in the web app. |
+| Mobile | Flutter captions, speech, phrase cards, SOS, trusted contact, server selection, caption rooms, embedded ISL lessons and video dictionary, Android Bluetooth and accessibility settings | Widget tests cover launch requests. Native playback still needs device checks. No store release. Other tools run in the web app. |
 | Infrastructure | Vercel FastAPI and static CDN, Supabase PostgreSQL, expiry jobs and private daily snapshots, Redis in Compose | [Deployment and recovery](ops/README.md). No paid services or subscriptions. |
 
 ## Outstanding integrations

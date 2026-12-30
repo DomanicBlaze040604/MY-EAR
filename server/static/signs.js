@@ -199,6 +199,18 @@ function openLessons() {
   menu();
 }
 $("islLessons").onclick = safe(openLessons);
+if (new URLSearchParams(location.search).get("player") === "1") {
+  // Give embedded mobile screens a small home view when the dialog closes.
+  for (const el of document.body.children) {
+    if (el !== modal && el !== $("notice")) el.hidden = true;
+  }
+  document.body.classList.add("lessonPlayer");
+  const hub = node("div", "", document.body);
+  hub.className = "lessonHub";
+  node("h1", "Sign videos", hub);
+  button("Basic ISL course", openLessons, hub).className = "primary";
+  button("Video dictionary", () => dictionary(), hub);
+}
 if (location.hash === "#lessons") openLessons();
 if (location.hash === "#dictionary") dictionary();
 

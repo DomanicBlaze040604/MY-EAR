@@ -370,7 +370,7 @@ flutter run
 
 The standalone client supports local speech input, spoken replies, offline phrase cards, trusted contact preferences, SMS drafting and opening the emergency dialler. Speech processing can still require internet access.
 
-For shared rooms, choose **Connect to server**, enter `https://my-ear-access.vercel.app` and save. A trusted self-hosted HTTPS origin also works. Omit the trailing slash. A phone's `localhost` refers to the phone itself. The **Visits**, **ISL tools** and **Daily care** actions open web features.
+For shared rooms, choose **Connect to server**, enter `https://my-ear-access.vercel.app` and save. A trusted self-hosted HTTPS origin also works. Omit the trailing slash. A phone's `localhost` refers to the phone itself. **Sign videos → ISL course** and **Video dictionary** use an Android WebView or iOS WKWebView. They default to the live MY-EAR site even without a room. A configured server replaces that origin. The player blocks new windows and outside top-level navigation. The native Back or Done control closes it. Quiz progress stays in the embedded browser, separate from other browsers. Playback needs a connection and a publisher that permits embedding. On Android, **Pair a device** opens Bluetooth and **Hearing settings** opens Accessibility. Available controls depend on the phone. **Visits**, **Speech games**, **My progress**, **Video subtitles** and **Daily care** open web features.
 
 To set a default server at build time or create a debug APK, run inside `client/`.
 
@@ -477,7 +477,7 @@ done
 | [Visits](tools/visit.cjs) and [personal calls](tools/family.cjs) | Two- and three-party WebRTC with synthetic media, text, captions and disconnection |
 | [Daily tools](tools/daily.cjs) and [device tests](tools/device.cjs) | Journal, lessons, voice practice, virtual passkeys, simulated location, Bluetooth, vibration and impact |
 | [BHASHINI adapter](tools/test_bhashini.py) | Mocked request and response only. No live provider authorization is implied. |
-| [Flutter tests](client/test) | Offline Hindi replies and rejection of plaintext server addresses |
+| [Flutter tests](client/test) | Offline Hindi replies, rejection of plaintext server addresses and routing to the in-app video player |
 
 [GitHub Actions](.github/workflows/access.yml) runs on pushes and pull requests. It tests the local demo, an isolated PostgreSQL and Redis setup, browser workflows, Flutter analysis, widget tests and an Android debug build. The artifact is named `my-ear-debug`. PostgreSQL-only temporary storage was also tested separately. Browser fixtures cannot establish real-world accuracy, hardware compatibility, video availability or clinical safety.
 

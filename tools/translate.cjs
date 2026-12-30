@@ -135,6 +135,14 @@ const [letter, points] = samples[0] || [
     await click("Backspace");
     assert.equal(await p.getByLabel("Signed message").inputValue(), "");
     await close();
+    await p.goto(url + "?player=1#lessons");
+    await click("Watch At the hospital");
+    assert.match(await frame.getAttribute("src"), /SlORjr0kUM4/);
+    await close();
+    await p.locator(".lessonHub").getByText("Video dictionary").click();
+    await p.getByLabel("Words to sign").waitFor();
+    await close();
+    assert.equal(await frame.count(), 0);
     assert.deepEqual(errors, []);
     console.log(
       "Sign to text to voice, speech to ISL playlist and Hindi voice passed with fixtures",

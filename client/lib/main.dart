@@ -223,6 +223,13 @@ class _ConversationState extends State<Conversation>
     }
   }
 
+  static const device = MethodChannel('in.myear/device');
+
+  Future<void> lessons(String page) async {
+    final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
+    await device.invokeMethod<void>('lessons', '$host/?player=1#$page');
+  }
+
   Future<void> open(String uri) async {
     if (!await launchUrl(Uri.parse(uri))) warn('No app can open this action.');
   }
@@ -465,7 +472,6 @@ class _ConversationState extends State<Conversation>
                     action('Create', () => connect(true)),
                     action('Join', () => connect(false)),
                     action('Visits', () => open('$base/#care')),
-                    action('ISL tools', () => open('$base/#learn')),
                     action('Daily care', () => open('$base/#health')),
                     action('Speech games', () => open('$base/#practice')),
                     action('My progress', () => open('$base/#progress')),
@@ -504,6 +510,34 @@ class _ConversationState extends State<Conversation>
               ],
             ],
             const Divider(),
+            Text('Sign videos', style: heading),
+            const Text(
+              'Online videos play in MY-EAR. Playing a sign contacts YouTube.',
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                action('ISL course', () => lessons('lessons')),
+                action('Video dictionary', () => lessons('dictionary')),
+              ],
+            ),
+            if (Theme.of(context).platform == TargetPlatform.android) ...[
+              const Divider(),
+              Text('Hearing devices', style: heading),
+              const Text('Open Android settings to pair a device or adjust supported hearing options.'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  action('Pair a device', () async {
+                    await device.invokeMethod<void>('bluetooth');
+                  }),
+                  action('Hearing settings', () async {
+                    await device.invokeMethod<void>('hearing');
+                  }),
+                ],
+              ),
+            ],
+            const Divider(),
             Text('Get help', style: heading),
             const Text(
               'Opens your phone or SMS app. You must confirm the call or send the message.',
@@ -519,12 +553,6 @@ class _ConversationState extends State<Conversation>
                       'sms:$contact?body=${Uri.encodeComponent("I need help. Please text me now.")}',
                     ),
                   ),
-                action(
-                  'ISL course',
-                  () => open(
-                    'https://islrtc.nic.in/online-basic-isl-course-in-self-learning-mode/',
-                  ),
-                ),
               ],
             ),
           ],
