@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>MY-EAR • Accessible conversations</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="/mitra.css" />
     <script defer src="app.js"></script>
     <script defer src="camera.js"></script>
     <script defer src="visit.js"></script>
@@ -15,8 +16,34 @@
     <script defer src="practice.js"></script>
     <script defer src="sessions.js"></script>
     <script defer src="subtitles.js"></script>
+    <script defer src="/guide.js"></script>
   </head>
   <body>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <defs>
+        <linearGradient id="mitraShell" x2=".35" y2="1">
+          <stop stop-color="#7c9cff"/><stop offset=".55" stop-color="#365de7"/><stop offset="1" stop-color="#16369e"/>
+        </linearGradient>
+        <symbol id="mitra" viewBox="0 0 104 100">
+          <ellipse cx="48" cy="93" rx="29" ry="4" fill="#173173" opacity=".15"/>
+          <path d="M48 24Q47 12 58 9" stroke="#193a9e" fill="none" stroke-width="4"/>
+          <circle cx="59" cy="9" r="6" fill="#ffbf46" stroke="#1a347f" stroke-width="2"/>
+          <path d="M29 69Q13 70 12 84" stroke="#3054cd" stroke-linecap="round" stroke-width="11" fill="none"/>
+          <g class="mitraHand" stroke-linecap="round" fill="none">
+            <path d="M66 71Q88 82 92 59" stroke="#3054cd" stroke-width="11"/>
+            <path d="M92 59L87 51M93 58L94 47M94 59L101 52" stroke="#ffbe42" stroke-width="6"/>
+          </g>
+          <rect x="25" y="58" width="45" height="33" rx="15" fill="url(#mitraShell)"/>
+          <path d="M36 77v3m6-6v9m6-12v14m6-11v8m6-5v2" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <rect x="4" y="34" width="86" height="26" rx="11" fill="#ffce62" stroke="#1a347f" stroke-width="2"/>
+          <rect x="11" y="17" width="72" height="52" rx="23" fill="url(#mitraShell)" stroke="#1a347f" stroke-width="2"/>
+          <rect x="18" y="24" width="58" height="38" rx="17" fill="#101f49"/>
+          <g fill="#87f5db"><rect x="29" y="34" width="7" height="12" rx="3.5"/><rect x="57" y="34" width="7" height="12" rx="3.5"/></g>
+          <path d="M41 49Q47 56 53 49" stroke="#fcfffd" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M22 29Q26 22 39 21" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+        </symbol>
+      </defs>
+    </svg>
     <header>
       <a href="/" class="logo"
         ><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
@@ -58,6 +85,11 @@
           <p class="fine">
             Free for everyone &nbsp; · &nbsp; No account needed
           </p>
+          <button id="tourStart" aria-controls="guide" hidden>
+            <svg width="55" height="53" aria-hidden="true"><use href="#mitra"/></svg>
+            <span><strong>New here? Take a tour</strong><br>Meet Mitra · हिन्दी / English</span>
+            <span class="arrow" aria-hidden="true"></span>
+          </button>
         </div>
         <article class="preview">
           <img src="friends.webp" alt="" width="540" height="360" />
@@ -330,6 +362,19 @@
       </p>
       <a class="outline" href="tel:112">Open emergency dialler · 112</a>
     </section>
+    <button id="askMitra" aria-controls="guide" aria-expanded="false" hidden>
+      <svg width="51" height="49" aria-hidden="true"><use href="#mitra"/></svg>
+      <span>Ask Mitra</span>
+    </button>
+    <aside id="guide" role="dialog" aria-modal="true" aria-labelledby="mitraName" hidden>
+      <div class="guideTop">
+        <svg width="52" height="50" aria-hidden="true"><use href="#mitra"/></svg>
+        <strong id="mitraName">Mitra</strong>
+        <button id="guideLang" lang="hi">हिन्दी</button>
+        <button id="guideClose" aria-label="Close guide">×</button>
+      </div>
+      <div id="guideBody"></div>
+    </aside>
     <footer>MY-EAR &nbsp; / &nbsp; Communication tools for India</footer>
   </body>
 </html>

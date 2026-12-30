@@ -1,0 +1,75 @@
+/* Mitra keeps the active control in view alongside the tour. */
+#tourStart:not([hidden]), #askMitra:not([hidden]) {
+  display:flex; align-items:center; gap:10px; text-align:left;
+  background:white; color:#18275b; border:1px solid #c2cff6;
+  box-shadow:0 6px 18px #26397612; padding:4px 19px 4px 7px;
+}
+#tourStart {font-size:.81rem;line-height:1.35; font-weight:400}
+#tourStart strong {font-size:.95rem}
+#tourStart .arrow {margin-left:10px;color:#2246ce}
+#askMitra:not([hidden]) {
+  position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); right:18px;
+  z-index:20; padding:4px 18px 4px 7px;
+  box-shadow:0 6px 24px #14265929;
+}
+body:has(#guide:not([hidden])) #askMitra,
+body:has(#modal[open]) #askMitra {visibility:hidden}
+body:not(.lessonPlayer) {padding-bottom:92px}
+@media (prefers-reduced-motion:no-preference) {
+  .mitraHand {transform-box:fill-box;transform-origin:bottom left;animation:mitraHi 1.35s ease-in-out 2}
+  @keyframes mitraHi {0%,60%,100%{transform:rotate(0)} 25%,80%{transform:rotate(-18deg)}}
+  #guide:not([hidden]) {animation:mitraOpen .18s ease-out}
+  @keyframes mitraOpen {from {opacity:0;translate:0 4px} to {opacity:1;translate:0 0}}
+}
+#guide:not([hidden]) {
+  position:fixed;z-index:40;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;
+  width:min(402px,calc(100% - 32px));max-height:calc(100dvh - 40px - env(safe-area-inset-bottom));
+  display:flex;flex-direction:column; border:1px solid #b9c8f1; border-radius:26px;
+  background:#fff;box-shadow:0 15px 66px #15245140,0 2px 5px #18243910; overflow:hidden;
+}
+#guide.guideLeft {left:16px;right:auto}
+.guideTop {
+  flex:none;display:flex;align-items:center;gap:9px;
+  padding:8px 14px;background:#e7edff;border-bottom:1px solid var(--line);
+}
+.guideTop strong {flex:1;font-size:1.13rem;color:#14286b}
+#guide button {padding:8px 14px;min-height:44px;font-size:.9rem}
+#guide .guideTop button {background:white;padding:6px 12px}
+#guide #guideClose {font-size:1.5rem;line-height:1;width:44px}
+#guideBody {overflow:auto;overscroll-behavior:contain; padding:20px}
+#guide h2 {font-size:1.42rem;line-height:1.18;letter-spacing:-.035em;margin:0}
+#guide h2:focus {outline:none}
+#guide p {font-size:1rem;line-height:1.47;margin:10px 0 16px;overflow-wrap:anywhere}
+#guide form {display:flex;gap:6px;align-items:center;margin:14px 0}
+#guide input {font-size:16px;padding:12px}
+#guide progress {width:100%;accent-color:var(--blue);height:9px;margin:6px 0 14px}
+.guideButtons,.guideFilters {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#guide .guideLink {background:white;color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+#guide .guideFilters button {padding:5px 12px;background:#f2f4fb;font-size:.82rem}
+#guide .guideFilters button[aria-pressed=true] {color:white;background:var(--blue)}
+.guideStatus {display:block;margin:12px 0 6px;font-size:.87rem}
+#guide .guideMatches button {
+  display:flex;justify-content:space-between;gap:8px;width:100%;border-radius:0;
+  background:white;text-align:left;border-top:1px solid var(--line);
+  padding:12px 3px;min-height:50px;
+}
+.guideMatches span {color:var(--blue)}
+.mitraSpot {outline:4px solid #244ad8!important; outline-offset:4px;box-shadow:0 0 0 10px #ffcd5c!important}
+body:has(.guideStep:not([hidden])) {padding-bottom:65vh}
+.contrast #guide,.contrast #tourStart,.contrast #askMitra {border:2px solid black}
+@media(max-width:860px) {
+  #guide:not([hidden]) {width:calc(100% - 16px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-height:89dvh}
+  #guide.guideStep:not([hidden]) {max-height:59dvh}
+  #guideBody {padding:14px}
+  #guide h2 {font-size:1.24rem}
+  #guide p {font-size:.95rem}
+  #guide .guideTop {padding:4px 10px}
+  #guide .guideTop svg {width:44px;height:44px}
+  #askMitra:not([hidden]) {right:10px;bottom:calc(9px + env(safe-area-inset-bottom));gap:4px;font-size:.83rem}
+  #askMitra svg {width:40px;height:42px}
+}
+@media(max-height:480px) {
+  #guide:not([hidden]) {max-height:94dvh}
+  #guide.guideStep:not([hidden]) {max-height:64dvh}
+  .guideTop svg {display:none}
+}

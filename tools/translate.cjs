@@ -169,6 +169,7 @@ const [letter, points] = samples[0] || [
     await close();
     assert.equal(await frame.count(), 0);
     assert.deepEqual(errors, []);
+    await require("./guide.cjs")(browser, url);
     console.log(
       "Sign to text to voice, speech to ISL playlist and Hindi voice passed with fixtures",
     );
