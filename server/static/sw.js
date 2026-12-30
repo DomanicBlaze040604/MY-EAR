@@ -1,5 +1,5 @@
 // Cache only public UI assets. Keep tokens, messages and API responses out.
-const version = "myear-public-v8";
+const version = "myear-public-v9";
 const paths = [
   "/",
   "/app.js",
@@ -7,6 +7,7 @@ const paths = [
   "/wellness.js",
   "/practice.js",
   "/sessions.js",
+  "/subtitles.js",
   "/signs.js",
   "/translate.js",
   "/visit.js",

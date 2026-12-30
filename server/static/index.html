@@ -14,6 +14,7 @@
     <script defer src="wellness.js"></script>
     <script defer src="practice.js"></script>
     <script defer src="sessions.js"></script>
+    <script defer src="subtitles.js"></script>
   </head>
   <body>
     <header>
@@ -79,6 +80,10 @@
               >Group captions
               <span class="arrow" aria-hidden="true"></span></strong
             >Read speaker-labelled lines and save a transcript.
+          </button>
+          <button class="tile" id="subtitles">
+            <b>▶</b><strong>Video subtitles<span class="arrow" aria-hidden="true"></span></strong>
+            Turn a local video or recording into editable Hindi or English captions.
           </button>
           <button class="tile" id="family">
             <b>↗</b
@@ -276,6 +281,7 @@
           /><select aria-label="Speech language" id="language">
             <option value="en-IN">English (India)</option>
             <option value="hi-IN">हिन्दी</option>
+            <option value="local">Hindi + English · local</option>
           </select>
           <button type="button" id="listen">Start mic</button
           ><button type="button" id="meeting">Caption a tab</button>

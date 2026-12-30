@@ -11,7 +11,7 @@ target.mkdir(exist_ok=True)
 
 
 def download(url, digest):
-    with urllib.request.urlopen(url, timeout=90) as response:
+    with urllib.request.urlopen(url, timeout=150) as response:
         content = response.read()
     if sha256(content).hexdigest() != digest:
         raise ValueError(f"Checksum mismatch for {url}")
@@ -44,3 +44,36 @@ if __name__ == "__main__":
             "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
         )
     )
+
+    # Pin the inference runtime, model revision and all model files.
+    runtime = download(
+        "https://registry.npmjs.org/@huggingface/transformers/-/transformers-3.7.2.tgz",
+        "add151a1e12ef4b08269d705f1132a71ce0a6e0dfe4a5892a62c5b1fd42bc514",
+    )
+    with tarfile.open(fileobj=BytesIO(runtime)) as archive:
+        for name in (
+            "transformers.min.js",
+            "ort-wasm-simd-threaded.jsep.mjs",
+            "ort-wasm-simd-threaded.jsep.wasm",
+        ):
+            (target / name).write_bytes(archive.extractfile("package/dist/" + name).read())
+        (target / "transformers-LICENSE.txt").write_bytes(archive.extractfile("package/LICENSE").read())
+
+    revision = "5332fcc35e32a33b86612b9a57a89be7906102b1"
+    parts = {
+        "config.json": "2b2e4e519084e0ea028b19b153f95202735a971870d6844aa26e559edd292e94",
+        "generation_config.json": "68ac791fcb4999461a313472125042934656240ba1cba7d1c2627fcbb19ac24c",
+        "preprocessor_config.json": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d",
+        "tokenizer.json": "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566",
+        "tokenizer_config.json": "2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce",
+        "onnx/encoder_model_quantized.onnx": "fd9d995b9dcb0520f0dbf6cf68651af639fc385f594d9d876e69ca2802dc438e",
+        "onnx/decoder_model_merged_quantized.onnx": "6c0c125986b007d2e3734bec84c18bda0152071b90b87fadac6d7764499927a0",
+    }
+    for name, digest in parts.items():
+        dest = target / "whisper-tiny" / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists() or sha256(dest.read_bytes()).hexdigest() != digest:
+            dest.write_bytes(download(
+                f"https://huggingface.co/Xenova/whisper-tiny/resolve/{revision}/{name}",
+                digest,
+            ))

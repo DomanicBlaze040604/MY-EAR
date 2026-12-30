@@ -74,6 +74,14 @@ Open [Speech games](https://my-ear-access.vercel.app/#practice) under Practice a
 
 **Privacy.** Results, built-in prompts, dates and goals are stored in local browser storage. They are shared across users of that browser profile and can disappear if you clear site data. Raw recordings are discarded when the round closes. Use a personal profile. The activities are self-guided practice and do not measure clinical improvement or replace a speech-language professional.
 
+## Video subtitles and local multilingual captions
+
+[Video subtitles](https://my-ear-access.vercel.app/#subtitles) processes a local audio or video file in a browser worker. Select a file you have permission to caption, choose automatic Hindi or English detection or force a language, then choose **Create subtitles**. Activate two-speaker mode only when the recording has a different speaker on each stereo channel. Select any timestamp to review it, edit text in place and download SRT or WebVTT. Closing the panel discards the working copy. The file stays on your device.
+
+The current limits are 10 minutes and 120 MB. Codec support varies. A first run downloads roughly 65 MB of static software and model data. A desktop browser with sufficient memory is recommended. Quiet or overlapping speech, background noise and code-switching can cause omissions or invented text. Review every caption.
+
+For a shared conversation, select **Hindi + English · local** in a caption room before starting the mic or tab capture. The model compares English and Hindi likelihoods for each speech window. The mode is experimental. It chooses a language per window and can miss changes within a single phrase. Only the recognized lines are sent to the room. Microphone access, HTTPS and support for AudioWorklet and WebAssembly are required.
+
 ## Caption rooms
 
 **Try a two-person conversation with two browsers.** Ask everyone before sharing speech or exporting a transcript.
@@ -130,7 +138,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 
 | Input or output | Implementation |
 | --- | --- |
-| Hindi and Indian English speech | Browser speech recognition or the mobile operating system's speech service. Choose one language at a time. Mixed Hinglish accuracy varies. |
+| Hindi and Indian English speech | Browser speech recognition or the mobile operating system's speech service. Choose one language for device recognition, or use local Hindi and English detection on the web. Mixed Hinglish accuracy varies. |
 | Roman Hindi | A local 9,074-entry spelling lookup built from selected AI4Bharat Aksharantar pairs and common spellings. Unrecognized words stay unchanged. Transliteration changes the writing system and preserves the original words. |
 | Spoken replies | Browser speech synthesis or Flutter text-to-speech. Check the voice packs available on the device. |
 | Indian Sign Language | Character suggestions, personal motion matching and dictionary video lookup are separate tools. No continuous ISL interpretation or signing avatar. |
@@ -533,7 +541,7 @@ The [full checklist](FEATURES.md) distinguishes software tests from device, prov
 | Area | What remains |
 | --- | --- |
 | Language and signs | Continuous ISL sentence recognition, grammatical translation, a signing avatar, independent signer evaluation, measured Hinglish recognition, automatic speaker identification and consent-based voice cloning |
-| Calls and meetings | Managed relay coverage, carrier phone captions, native meeting integrations, a meeting bot, uploaded-video subtitle generation and shared family accounts |
+| Calls and meetings | Managed relay coverage, carrier phone captions, native meeting integrations, a meeting bot, speaker separation from a mixed microphone and shared family accounts |
 | Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and native watch apps |
 | Safety | Validated sound classification, background monitoring, reliable fall detection and emergency service integrations |
 | Community and clinics | Identity checks, abuse reporting and moderation operations, clinic tenant isolation, job placement and insurance claims assistance |

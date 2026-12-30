@@ -166,6 +166,7 @@ const base = process.env.BASE || "http://localhost:3000/";
     assert.deepEqual(errors, []);
     console.log("Virtual passkey registration and login passed");
     await require("./studio.cjs")(browser, base);
+    await require("./media.cjs")(browser, base);
   } catch (e) {
     console.error(
       (await p.locator("dialog").textContent()).slice(-300),

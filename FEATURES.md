@@ -18,7 +18,11 @@ Four Hindi and English exercises cover word order, listening to similar sounds, 
 2. **Speech or text to ISL** accepts English or Hindi dictation and typing. Choose **Load full ISLRTC index** for more matches. Try “water please” and select **Play matching signs**. The in-app player steps through the first video for each matched phrase in input order. Use Next sign, Previous sign, Replay or Close video. Games use the same player. Select individual words for alternate signs. Unknown words are flagged and skipped. YouTube access and browser playback permissions are required.
 3. **Text to voice** reads English or Hindi aloud and can convert Roman Hindi before speaking. Voice availability depends on the device.
 
-On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320 incorrect suggestions and 670 rejections. These numbers describe one dataset, without an independent signer or physical camera study. [Source and evaluation method](SOURCES.md). The browser test `tools/translate.cjs` checks the conversion flow with coordinate, dictation and voice fixtures. It verifies playlist construction without streaming the videos.
+On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320 incorrect suggestions and 670 rejections. These numbers describe one dataset, without an independent signer or physical camera study. [Source and evaluation method](SOURCES.md). The browser test in `tools/translate.cjs` checks the conversion flow with coordinate, dictation and voice fixtures. It verifies playlist construction without streaming the videos.
+
+## Local captioning
+
+[Video subtitles](https://my-ear-access.vercel.app/#subtitles) supports browser-decodable files up to 120 MB and ten minutes. The local Whisper worker creates editable timed lines, with in-app playback, timestamp seeking, SRT and WebVTT. Two-channel mode labels speakers in recordings that already have isolated left and right tracks. Room users can select local Hindi and English detection for microphone or tab input. It chooses a dominant language per window. Mixed-language accuracy and performance on slower phones need evaluation.
 
 ## Communication
 
@@ -32,7 +36,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 | Speaker labels | Participants choose their own names | Browser. No automatic speaker identification. |
 | Vocabulary | User-defined corrections to recognized speech | Browser fixture |
 | Transcript | Latest 200 lines, speaker counts, question and action highlights, TXT and approximate SRT downloads | Browser. Rule-based highlights and arrival times. |
-| Meetings | Share audio from an authorized browser tab, including a meeting or video | Synthetic audio track. Browser support varies. No native Zoom or Meet bot or file-transcription pipeline. |
+| Meetings | Share audio from an authorized browser tab, including a meeting or video | Synthetic audio track. Browser support varies. No native Zoom or Meet bot. Local files use the separate subtitle tool. |
 | Classroom | Projector layout and large type | Browser |
 | Personal video calls | Two seats, invitation link, camera, mic, chat, optional shared speech captions and host termination | Two Chromium sessions with synthetic media. Requires a viable direct network path. No telephone network integration. |
 | Accessibility | Responsive layouts, contrast toggle, keyboard controls, live regions, reduced motion | Desktop and mobile viewport checks. No formal WCAG audit. |
@@ -79,7 +83,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 
 ## Outstanding integrations
 
-Full ISL sentence recognition and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, uploaded-video subtitles, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, native watch apps, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
+Full ISL sentence recognition and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, native watch apps, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
 
 ## Evidence
 

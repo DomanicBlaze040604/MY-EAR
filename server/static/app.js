@@ -341,6 +341,7 @@ $("meeting").onclick = safe(() => startRecognition(true));
 async function startRecognition(tab) {
   if (mic) return mic.stop();
   if (!$("speaker").value.trim()) throw Error("Enter your name first");
+  if ($("language").value === "local") return startLocalCaptions(tab);
   const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognizer)
     throw Error("Speech recognition unavailable. Try typing or use Chrome.");
