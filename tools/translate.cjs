@@ -98,6 +98,25 @@ const [letter, points] = samples[0] || [
       "hi-IN",
     ]);
     await close();
+    await p.click("#islLessons");
+    await click("Watch Everyday conversation");
+    assert.match(await frame.getAttribute("src"), /vMbLDoCayk8/);
+    await click("Next sign");
+    assert.match(await frame.getAttribute("src"), /wK8amEJAK1Y/);
+    await click("Try this quiz");
+    for (let i = 0; i < 5; i++) {
+      const id = new URL(await frame.getAttribute("src")).pathname.split("/").pop();
+      const answer = await p.evaluate(id => coreSigns.find(s => s[2] === id).slice(0,2).join(" · "), id);
+      await click(answer);
+      await click(i === 4 ? "See results" : "Next question");
+    }
+    await p.getByText("5 of 5 correct this round").waitFor();
+    await click("All lessons");
+    await close();
+    await p.click("#islLessons");
+    await p.getByText(/5 of 20 signs identified/).waitFor();
+    assert.equal(p.context().pages().length, 1);
+    await close();
     await p.click("#spell");
     await p.evaluate(async (landmarks) => {
       const { GestureRecognizer } = await import(

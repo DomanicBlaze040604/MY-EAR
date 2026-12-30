@@ -50,7 +50,7 @@ On 4,825 held-out coordinates the reader returned 3,835 correct suggestions, 320
 | ISL lookup | Hindi or English typing, dictation or caption lookup, multiword matching, related terms and embedded ISLRTC videos | Core links and optional external index. 16,181 normalized search terms observed, including aliases. External videos can change. |
 | Camera gestures | Seven MediaPipe shortcuts, editable text and speech | Model startup with simulated camera. The shortcuts are separate from ISL. |
 | Personal signs | Record hand motion, compare a new example, replay landmarks, review text and speak | Synthetic motion tests. In-memory examples. No full ISL interpretation or signing avatar. |
-| Courses and lectures | ISLRTC self-paced lessons and NCERT video links, local short lessons on implants, care, ISL and interpreters | Browser. Externally hosted lessons depend on publishers. |
+| Courses and lectures | [Four in-app lessons](https://my-ear-access.vercel.app/#lessons), 20 ISLRTC clips, bilingual quizzes, saved unique correct answers and reset, external NCERT book directory, local short lessons on implants, care, ISL and interpreters | Browser. Externally hosted lessons depend on publishers. |
 | Games | Lesson quizzes, vocabulary matching, scores, local progress and reset | Browser |
 | Speech practice | Example pronunciation, short recording and playback for comparison | Simulated microphone. Self-guided practice only. |
 

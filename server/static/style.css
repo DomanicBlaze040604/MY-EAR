@@ -603,3 +603,6 @@ dialog .target { padding:20px;border-radius:18px;background:#eff4ff;color:#13244
 .week .met{background:#c9f4e0;color:#0d583b}
 dialog button:disabled {opacity:.6;cursor:default}
 dialog audio {max-width:100%}
+.lessonRow {border-top:1px solid var(--line); padding:12px 0}
+.lessonRow h3 {margin:0 0 6px}
+#body iframe {min-height:200px; display:block; background:#121823}

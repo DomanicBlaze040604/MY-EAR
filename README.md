@@ -44,6 +44,8 @@ The reader covers **A–Z and 0–9** as individual hand shapes. A static pose c
 3. Review the matches. A phrase can have several sign variants. Select a word to view an individual entry, or choose **Play matching signs** to step through the first video for each match, up to 30 matches.
 4. Check every skipped word. Unknown terms are marked. The sequence follows the input word order and does not apply ISL grammar. Use **Next sign**, **Previous sign**, **Replay** and **Close video** inside MY-EAR. If a publisher blocks embedding, try a different word or variant.
 
+**[Basic ISL course](https://my-ear-access.vercel.app/#lessons)** groups 20 dictionary entries into everyday conversation, hospital visits, symptoms, and reading and planning. Choose **Watch** to start a set of five. Use **Try this quiz** to identify the signs in random order. The score shows correct answers this round. Course progress counts distinct signs answered correctly across attempts. The browser stores those video IDs locally until you reset lesson progress or clear site data. MY-EAR created these exercises. The NCERT book directory is a separate external resource.
+
 The embedded videos come from the **Indian Sign Language Research and Training Centre (ISLRTC)**. The extended lookup produced **16,181 normalized search terms** in testing. This includes aliases and variants. Several terms can point to one sign. Video availability, network access and browser playback settings affect the result.
 
 ### Text to voice
@@ -122,7 +124,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | [Communication tools](https://my-ear-access.vercel.app/#tools) | Large editable Hindi and English phrase cards for hospital, police, travel and everyday situations | Voice playback depends on installed voices. |
 | Sound alerts | Foreground volume meter, adjustable threshold, screen highlight, vibration and optional phone notifications | Measures loudness only. A paired watch may mirror notifications. |
 | Emergency help | Editable SMS, optional current location and a link to open India's 112 dialler. Flutter can save a trusted contact. | The user confirms sending or dialling. No automatic dispatch. |
-| [Learning](https://my-ear-access.vercel.app/#learn) | ISLRTC video lookup, self-paced course links and NCERT books in ISL | External materials require internet access. |
+| [Learning](https://my-ear-access.vercel.app/#learn) | ISLRTC video lookup, [four short video lessons](https://my-ear-access.vercel.app/#lessons) with replay and recall quizzes, plus the external NCERT book directory | External materials require internet access. |
 | Lessons and games | Short lessons about cochlear implants, device care, ISL and working with interpreters. Quizzes, word matching, scores and progress reset. | Progress stays in the browser. |
 | [Speech practice](https://my-ear-access.vercel.app/#health) | Hear an example, record up to 15 seconds and compare playback | Self-guided practice without clinical scoring. |
 | Health journal | Date and encrypt local notes, lock, remove entries or erase the journal | No cloud sync or passphrase recovery. Use fictional entries in the pilot. |

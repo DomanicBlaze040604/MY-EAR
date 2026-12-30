@@ -105,6 +105,103 @@ modal.addEventListener("close", () => {
 });
 $("videoDictionary").onclick = () => dictionary();
 
+// MY-EAR practice sequences. Publishers retain the original videos.
+function openLessons() {
+  stopAudio();
+  if (mic) mic.stop();
+  const storageKey = "myear.lessonAnswers.1";
+  let mastered = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (Array.isArray(saved))
+      mastered = new Set(coreSigns.map(s => s[2]).filter(id => saved.includes(id)));
+  } catch {}
+  const lessons = [
+    ["Everyday conversation", [9, 10, 14, 15, 4]],
+    ["At the hospital", [0, 8, 11, 12, 13]],
+    ["Describing symptoms", [1, 2, 3, 5, 7]],
+    ["Reading and planning", [6, 16, 17, 18, 19]],
+  ];
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify([...mastered])); }
+    catch { inform("Progress is only available until you close this lesson."); }
+  }
+  function menu() {
+    show("Basic ISL course");
+    node("p", "Watch the sign, practise it, then try a video quiz. Pressing play loads an ISLRTC video from YouTube here.");
+    const progress = node("progress", "");
+    progress.max = coreSigns.length;
+    progress.value = mastered.size;
+    progress.setAttribute("aria-label", "Signs correctly identified");
+    node("p", mastered.size + " of 20 signs identified · progress on this device");
+    for (const [name, indices] of lessons) {
+      const list = indices.map(i => coreSigns[i]);
+      const count = list.filter(([, , id]) => mastered.has(id)).length;
+      const row = node("div", "");
+      row.className = "lessonRow";
+      node("h3", name + " · " + count + "/5", row);
+      node("p", list.map(([en]) => en).join(" · "), row).className = "fine";
+      button("Watch " + name, () => watch(name, list), row).className = "primary";
+      button("Quiz · " + name, () => quiz(name, list), row);
+    }
+    button("Search the video dictionary", () => dictionary());
+    if (mastered.size) button("Reset lesson progress", () => {
+      if (!confirm("Clear the quiz results on this device?")) return;
+      mastered.clear(); menu(); save();
+    });
+  }
+  const entries = list => list.map(([en, hi, id]) => ({label: en + " · " + hi, id}));
+  function watch(name, list) {
+    show(name);
+    const panel = node("div", "");
+    button("Try this quiz", () => quiz(name, list));
+    button("All lessons", menu);
+    playSignVideos(panel, entries(list));
+  }
+  function quiz(name, list) {
+    const questions = entries(list);
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+    let score = 0;
+    function ask(index) {
+      show(name + " · quiz");
+      if (index === questions.length) {
+        node("p", score + " of 5 correct this round").className = "target";
+        button("Practise again", () => watch(name, list));
+        button("All lessons", menu);
+        return;
+      }
+      const question = questions[index];
+      const panel = node("div", "");
+      const choices = node("div", "");
+      const note = node("p", "");
+      note.setAttribute("role", "status");
+      for (const item of entries(list)) {
+        button(item.label, () => {
+          choices.querySelectorAll("button").forEach(b => b.disabled = true);
+          const right = item.id === question.id;
+          if (right) {
+            score++;
+            mastered.add(question.id);
+            save();
+          }
+          note.textContent = (right ? "Correct! " : "The answer is ") + question.label;
+          button(index === 4 ? "See results" : "Next question", () => ask(index + 1)).focus();
+        }, choices);
+      }
+      button("All lessons", menu);
+      playSignVideos(panel, [{id: question.id, label: "Which sign? " + (index + 1) + " of 5"}]);
+    }
+    ask(0);
+  }
+  menu();
+}
+$("islLessons").onclick = safe(openLessons);
+if (location.hash === "#lessons") openLessons();
+if (location.hash === "#dictionary") dictionary();
+
 function dictionary(initial = "", voiceOnly = false) {
   stopAudio();
   if (mic) mic.stop();
