@@ -110,6 +110,9 @@ class _MitraState extends State<Mitra> {
     ('room', 'Group captions and QR', 'समूह और QR',
       'After connecting, enter a display name and choose Create or paste an invitation and Join. Share the QR privately. Anyone with the code can read and post for up to an hour. Review your draft before Send to room.',
       'कनेक्ट होने पर नाम भरें। Create दबाएँ या लिंक डालकर Join करें। QR निजी रखें। कोड से एक घंटे तक संदेश पढ़ और भेज सकते हैं। भेजने से पहले जाँचें।'),
+    ('conversation', 'ISL conversation', 'इशारों में बातचीत',
+      'Open the browser, choose a topic and check the 45 sentences. Start the camera, tap Record sentence and sign after the countdown. Check the suggested meaning before speaking. Your partner can type a reply.',
+      'ब्राउज़र खोलें और विषय चुनकर वाक्य देखें। कैमरा चालू करें और Record sentence दबाएँ। गिनती के बाद पूरा वाक्य दिखाएँ। बोलने से पहले सुझाव जाँचें। साथी जवाब लिख सकता है।'),
     ('lessons', 'ISL video lessons', 'ISL वीडियो पाठ',
       'Watch a set of five signs. Use Replay or Next sign, then try a quiz. Progress stays on this device. Videos play here and need internet access to YouTube.',
       'पाँच संकेत देखें। Replay या Next sign दबाएँ। फिर प्रश्न हल करें। प्रगति यहाँ सहेजी जाएगी। वीडियो यहीं चलेंगे और YouTube तक इंटरनेट चाहिए।'),
@@ -235,7 +238,7 @@ class _MitraState extends State<Mitra> {
                   const SizedBox(height: 12),
                   Text(t(tips[n].$4, tips[n].$5), style: Theme.of(context).textTheme.bodyLarge),
                   const SizedBox(height: 20),
-                  if (['server','lessons','dictionary','practice','care','subtitles','guide'].contains(tips[n].$1))
+                  if (['server','lessons','dictionary','practice','care','subtitles','guide','conversation'].contains(tips[n].$1))
                     OutlinedButton(
                       onPressed: () => Navigator.pop(context, tips[n].$1),
                       child: Text(t(['server','lessons','dictionary'].contains(tips[n].$1) ? 'Open in app' : 'Open in browser',

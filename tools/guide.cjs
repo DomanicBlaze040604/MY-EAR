@@ -37,7 +37,7 @@ module.exports = async function guideChecks(browser, base) {
       assert.ok(shift<.01,"Unexpected landing-page shift "+shift);
       console.log("Landing shift at",width,shift);
       await page.goto(base+"?tour=1#guide");
-      assert.equal(await guide.locator(".guideMatches button").count(),31);
+      assert.equal(await guide.locator(".guideMatches button").count(),32);
       const input=guide.locator("input");
       await input.fill("How do I play speech games?");
       await input.press("Enter");
@@ -74,7 +74,7 @@ module.exports = async function guideChecks(browser, base) {
         await click("Explore on my own");
         assert.equal(await page.locator(".mitraSpot").count(),0);
       }
-      await tour(31);
+      await tour(32);
       assert.deepEqual(posts,[]);
       await page.click("#askMitra");
       await input.fill("speech games");

@@ -1,0 +1,227 @@
+{
+  "are you free today": [
+    "Everyday",
+    "Are you free today?",
+    "क्या आप आज खाली हैं?"
+  ],
+  "bring water for me": [
+    "Needs",
+    "Bring water for me.",
+    "मेरे लिए पानी लाइए।"
+  ],
+  "can i help you": [
+    "Help",
+    "Can I help you?",
+    "क्या मैं आपकी मदद कर सकता हूँ?"
+  ],
+  "can you repeat that please": [
+    "Help",
+    "Can you repeat that, please?",
+    "क्या आप कृपया फिर से कहेंगे?"
+  ],
+  "congratulations": [
+    "Everyday",
+    "Congratulations!",
+    "बधाई हो!"
+  ],
+  "could you please talk slower": [
+    "Help",
+    "Could you please talk slower?",
+    "क्या आप थोड़ा धीरे बोल सकते हैं?"
+  ],
+  "do not worry": [
+    "Help",
+    "Do not worry.",
+    "चिंता मत कीजिए।"
+  ],
+  "do you need something": [
+    "Help",
+    "Do you need something?",
+    "क्या आपको कुछ चाहिए?"
+  ],
+  "had your food": [
+    "Needs",
+    "Have you eaten?",
+    "क्या आपने खाना खाया?"
+  ],
+  "he came by train": [
+    "Plans",
+    "He came by train.",
+    "वह ट्रेन से आया।"
+  ],
+  "he is on the way": [
+    "Plans",
+    "He is on the way.",
+    "वह रास्ते में है।"
+  ],
+  "help me": [
+    "Help",
+    "Help me.",
+    "मेरी मदद कीजिए।"
+  ],
+  "hi how are you": [
+    "Everyday",
+    "Hi, how are you?",
+    "नमस्ते, आप कैसे हैं?"
+  ],
+  "how are things": [
+    "Everyday",
+    "How are things?",
+    "सब कैसा चल रहा है?"
+  ],
+  "how can i help you": [
+    "Help",
+    "How can I help you?",
+    "मैं आपकी मदद कैसे करूँ?"
+  ],
+  "how old are you": [
+    "About you",
+    "How old are you?",
+    "आपकी उम्र क्या है?"
+  ],
+  "i am feeling bored": [
+    "Feelings",
+    "I am feeling bored.",
+    "मुझे बोरियत हो रही है।"
+  ],
+  "i am feeling cold": [
+    "Feelings",
+    "I am feeling cold.",
+    "मुझे ठंड लग रही है।"
+  ],
+  "i am fine. thank you sir": [
+    "Everyday",
+    "I am fine. Thank you, sir.",
+    "मैं ठीक हूँ। धन्यवाद, सर।"
+  ],
+  "i am hungry": [
+    "Needs",
+    "I am hungry.",
+    "मुझे भूख लगी है।"
+  ],
+  "i am not really sure": [
+    "Feelings",
+    "I am not really sure.",
+    "मुझे पक्का नहीं पता।"
+  ],
+  "i am really grateful": [
+    "Everyday",
+    "I am really grateful.",
+    "मैं बहुत आभारी हूँ।"
+  ],
+  "i am sitting in the class": [
+    "Plans",
+    "I am sitting in the class.",
+    "मैं कक्षा में बैठा हूँ।"
+  ],
+  "i am suffering from fever": [
+    "Needs",
+    "I have a fever.",
+    "मुझे बुखार है।"
+  ],
+  "i am tired": [
+    "Feelings",
+    "I am tired.",
+    "मुझे थकान हो रही है।"
+  ],
+  "i am very happy": [
+    "Feelings",
+    "I am very happy.",
+    "मैं बहुत खुश हूँ।"
+  ],
+  "i do not agree": [
+    "Feelings",
+    "I do not agree.",
+    "मैं सहमत नहीं हूँ।"
+  ],
+  "i do not like it": [
+    "Feelings",
+    "I do not like it.",
+    "मुझे यह पसंद नहीं है।"
+  ],
+  "i got hurt": [
+    "Needs",
+    "I got hurt.",
+    "मुझे चोट लगी है।"
+  ],
+  "i need water": [
+    "Needs",
+    "I need water.",
+    "मुझे पानी चाहिए।"
+  ],
+  "it was nice chatting with you": [
+    "Everyday",
+    "It was nice chatting with you.",
+    "आपसे बात करके अच्छा लगा।"
+  ],
+  "nice to meet you": [
+    "Everyday",
+    "Nice to meet you.",
+    "आपसे मिलकर खुशी हुई।"
+  ],
+  "shall we go outside": [
+    "Plans",
+    "Shall we go outside?",
+    "क्या हम बाहर चलें?"
+  ],
+  "speak softly": [
+    "Help",
+    "Speak softly.",
+    "धीमे बोलिए।"
+  ],
+  "take care of yourself": [
+    "Everyday",
+    "Take care of yourself.",
+    "अपना ख्याल रखिए।"
+  ],
+  "thank you so much": [
+    "Everyday",
+    "Thank you so much.",
+    "बहुत बहुत धन्यवाद।"
+  ],
+  "what are you doing": [
+    "About you",
+    "What are you doing?",
+    "आप क्या कर रहे हैं?"
+  ],
+  "what do you do": [
+    "About you",
+    "What do you do?",
+    "आप क्या काम करते हैं?"
+  ],
+  "what happened": [
+    "About you",
+    "What happened?",
+    "क्या हुआ?"
+  ],
+  "what is your phone number": [
+    "About you",
+    "What is your phone number?",
+    "आपका फ़ोन नंबर क्या है?"
+  ],
+  "when will the train leave": [
+    "Plans",
+    "When will the train leave?",
+    "ट्रेन कब चलेगी?"
+  ],
+  "where are you from": [
+    "About you",
+    "Where are you from?",
+    "आप कहाँ से हैं?"
+  ],
+  "who are you": [
+    "About you",
+    "Who are you?",
+    "आप कौन हैं?"
+  ],
+  "you are welcome": [
+    "Everyday",
+    "You are welcome.",
+    "आपका स्वागत है।"
+  ],
+  "you can do it": [
+    "Help",
+    "You can do it.",
+    "आप यह कर सकते हैं।"
+  ]
+}

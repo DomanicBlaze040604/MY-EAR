@@ -64,6 +64,12 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('Video dictionary').last);
     expect(find.textContaining('Type a word in Hindi'), findsOneWidget);
+    await tap(find.text('All topics'));
+    await tester.enterText(find.byType(TextField).last, 'ISL conversation');
+    await tester.pumpAndSettle();
+    await tap(find.text('ISL conversation').last);
+    expect(find.textContaining('check the 45 sentences'), findsOneWidget);
+    expect(find.text('Open in browser'), findsOneWidget);
   });
 
   testWidgets('course and video dictionary use our player without a room', (tester) async {

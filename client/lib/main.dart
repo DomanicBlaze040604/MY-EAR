@@ -242,7 +242,7 @@ class _ConversationState extends State<Conversation>
     if (destination == 'lessons' || destination == 'dictionary') {
       return lessons(destination);
     }
-    if (const {'guide', 'practice', 'care', 'subtitles'}.contains(destination)) {
+    if (const {'guide', 'practice', 'care', 'subtitles', 'conversation'}.contains(destination)) {
       final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
       await open('$host/#$destination');
     }
@@ -564,7 +564,14 @@ class _ConversationState extends State<Conversation>
               ],
             ],
             const Divider(),
-            Text('Sign videos', style: heading),
+            Text('Indian Sign Language', style: heading),
+            const Text(
+              'Try 45 whole sentences in your browser. Review every match.',
+            ),
+            action('ISL conversation', () async {
+              final host = base.isEmpty ? 'https://my-ear-access.vercel.app' : base;
+              await open('$host/#conversation');
+            }),
             const Text(
               'Online videos play in MY-EAR. Playing a sign contacts YouTube.',
             ),

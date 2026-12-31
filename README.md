@@ -6,9 +6,9 @@
 
 **Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
-[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Social](https://my-ear-access.vercel.app/#social) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
+[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [ISL conversation](https://my-ear-access.vercel.app/#conversation) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Social](https://my-ear-access.vercel.app/#social) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
 
-**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 31 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
+**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 32 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
 
 **On iPhone**, open [MY-EAR](https://my-ear-access.vercel.app/) in Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if prompted and tap **Add**. Launch from the new icon and open **Translate → Read whole ISL signs**. Start the camera once while online and grant permission. The installed web app may have separate browser storage and permissions. This route works independently of native app signing and App Store review.
 
@@ -41,6 +41,24 @@ Start a shared caption room, type a reply to speak aloud, fingerspell a message 
 ## Translate step by step
 
 Open [Translate](https://my-ear-access.vercel.app/#translate) or select **Translate** on the home page. Choose the direction you need.
+
+### ISL conversation
+
+**[Open the two-way reader](https://my-ear-access.vercel.app/#conversation)** on the web or tap **ISL conversation** in the Flutter client to launch the browser. No login is required. This experimental tool recognizes patterns from **45 fixed sentences** across six topics. It often makes mistakes and cannot interpret unrestricted ISL. For medical, legal and emergency decisions, involve a qualified interpreter.
+
+1. Choose **English** or **हिन्दी**. Select a topic such as **Needs**. Open **Supported sentences** to see the choices. Tap a phrase like “I need water” to use it without a camera.
+2. Select **Start camera**. Frame your shoulders and both hands. Press **Record sentence**, wait for “Sign now” and sign the whole listed phrase without a pause between words. Select **Finish** when done or wait up to six seconds. The camera uses a two-second countdown.
+3. Check the suggestions with the signer. Select only a correct one, or type a correction. Choose **Speak message** for audio and **Add signed turn** to place the text in the conversation. Neither happens automatically.
+4. To try a personal movement, enter its meaning after capture and choose **Remember this motion** before adding the turn. Up to 20 examples can be matched again during this session. A personal match appears alongside the standard suggestions. It stays in the language you entered.
+5. The other person can type or choose **Dictate reply** if the browser supports speech input. **Show reply as signs** lists missing words and offers ISLRTC videos in the order typed. Select **Play** to load the embedded player. This lookup cannot supply grammatical ISL. Choose **Add reply** to keep the written turn.
+6. Use **Copy conversation** to copy confirmed turns to the system clipboard. **Clear conversation** or closing the panel discards the thread and personal motions. Clipboard copies remain under device control. Camera snapshots stay in memory during recognition. Switching tabs stops the camera and dictation. Microphone input may use a browser speech service.
+
+**How often did it work?** On 308 recorded examples, selecting the correct topic helped substantially. The first suggestion was wrong more often than it was right, even with a topic. These are development results from one dataset. They do not measure live camera accuracy. [Method and limitations](SOURCES.md#isl-conversation-model).
+
+| Topic setting | First suggestion correct | Correct among up to three | No suggestion |
+| --- | ---: | ---: | ---: |
+| All topics | 74/308 | 135/308 | 6/308 |
+| Correct topic supplied | 148/308 | 225/308 | 9/308 |
 
 ### Sign to text and voice
 
@@ -190,7 +208,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | Hindi and Indian English speech | Browser speech recognition or the mobile operating system's speech service. Choose one language for device recognition, or use local Hindi and English detection on the web. Mixed Hinglish accuracy varies. |
 | Roman Hindi | A local 9,074-entry spelling lookup built from selected AI4Bharat Aksharantar pairs and common spellings. Unrecognized words stay unchanged. Transliteration changes the writing system and preserves the original words. |
 | Spoken replies | Browser speech synthesis or Flutter text-to-speech. Check the voice packs available on the device. |
-| Indian Sign Language | Character suggestions, isolated word recognition, personal motion matching and dictionary video lookup are separate tools. No continuous ISL interpretation or signing avatar. |
+| Indian Sign Language | 45 predefined sentences, character suggestions, isolated word recognition, personal motion matching and dictionary video lookup are separate tools. No continuous ISL interpretation or signing avatar. |
 | Interface | Primarily English, with Hindi input, captions, examples and phrase choices. Full interface localization remains open. |
 
 **Offline use.** After a successful first load, the [service worker](server/static/sw.js) caches the page, scripts, styles, illustrations and local Hindi dictionary. Try opening phrase cards after disconnecting. Rooms, sign-in, visits, the board and external videos need connectivity. After the service worker takes control, starting the camera online caches the public MediaPipe runtime and model on demand. Open each reader once while connected to prepare it. The offline check loads the real tracker in Chromium with a synthetic camera, disconnects the network and repeats capture after reload. Storage pressure, a model update or browser restrictions can require reconnecting. Video frames, signed drafts and API responses stay out of this cache. The extended ISLRTC index and remote speech services need network access.
@@ -252,7 +270,11 @@ sequenceDiagram
 
 The code travels in a URL fragment such as `#room=…`. The clients submit it in JSON and poll about every one to two seconds. The API receives finalized text. The browser generates highlights and exports. Calls use a separate signaling queue to negotiate WebRTC connections.
 
-### How the camera reader works
+### How the camera readers work
+
+**Sentence matching.** The [conversation reader](server/static/conversation.js) samples ten frames and runs MediaPipe pose and hand tracking locally. It measures positions relative to the shoulders, matches detected hands to wrists, estimates fingertip spread and compares the movement with [normalized references](server/static/sentences.json) using dynamic time warping. Low movement, missing landmarks and distant matches can produce no suggestion. Facial expressions and grammar are outside the model. [Model provenance and evaluation](SOURCES.md#isl-conversation-model).
+
+**Fingerspelling**
 
 1. [MediaPipe](server/prepare.py) runs in the browser and identifies landmarks on up to two hands. The [reader](server/static/translate.js) expresses each hand relative to its wrist and normalizes for size.
 2. The reader checks mirrored orientations and hand order against [learned cluster centers](server/static/fingers.json). It rejects distant or ambiguous candidates.
@@ -278,7 +300,7 @@ This evaluates stored coordinates from one dataset. The split does not establish
 | Mobile | Dart 3.9-compatible project, Flutter 3.35.7 in CI | Native views, offline phrases, speech services, HTTP rooms, QR invitations and phone actions |
 | API | Python 3.12, FastAPI, Pydantic, Uvicorn | Validation, permissions, scheduling, sessions and signaling |
 | Persistence | SQL, PostgreSQL, SQLAlchemy, psycopg, Redis, SQLite | Relational records, booking transactions, expiry, rate limits and demo storage |
-| Model preparation | Python, NumPy, scikit-learn | Build the fingerspelling and isolated word models offline. Training packages are unnecessary for serving the app. |
+| Model preparation | Python, NumPy, scikit-learn, MediaPipe, OpenCV and Node.js | Build the fingerspelling, isolated word and sentence models offline. Training packages are unnecessary for serving the app. |
 | Delivery and tests | Docker Compose, Vercel, Supabase, GitHub Actions, pytest, Playwright, Flutter Test | Packaging, database setup, API integration, browser and widget tests |
 
 Exact dependencies live in [server/requirements.txt](server/requirements.txt), [the hosted requirements](requirements.txt), [client/pubspec.yaml](client/pubspec.yaml) and [client/pubspec.lock](client/pubspec.lock).
@@ -291,6 +313,7 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 | [server/main.py](server/main.py) · [server/pgcache.py](server/pgcache.py) | API routes, authentication, SQLAlchemy models and shared PostgreSQL temporary storage |
 | [server/demo.py](server/demo.py) · [server/prepare.py](server/prepare.py) | Isolated demo and pinned browser asset downloads |
 | [index.html](server/static/index.html) · [style.css](server/static/style.css) · [app.js](server/static/app.js) | Web page, styles, rooms, accounts, alerts, schedule and community |
+| [conversation.js](server/static/conversation.js) · [sentence trainer](tools/train_sentences.cjs) | Whole-sentence motion comparison, editable turns, local examples and folder-based evaluation |
 | [translate.js](server/static/translate.js) · [signs.js](server/static/signs.js) | Camera spelling, speech output, dictionary search and video selection |
 | [camera.js](server/static/camera.js) · [motion.js](server/static/motion.js) | QR recognition, gesture shortcuts and personal motion templates |
 | [visit.js](server/static/visit.js) · [wellness.js](server/static/wellness.js) · [practice.js](server/static/practice.js) | Calls, appointments, device support, journal, hearing exercises, lessons and games |
@@ -446,7 +469,7 @@ flutter run
 
 The standalone client supports local speech input, spoken replies, offline phrase cards, trusted contact preferences, SMS drafting and opening the emergency dialler. Speech processing can still require internet access.
 
-For shared rooms, choose **Connect to server**, enter `https://my-ear-access.vercel.app` and save. A trusted self-hosted HTTPS origin also works. Omit the trailing slash. A phone's `localhost` refers to the phone itself. **Show as signs** beside **Speak** opens the typed reply in the configured in-app dictionary without putting the text in the URL. **Sign videos → ISL course** and **Video dictionary** use an Android WebView or iOS WKWebView. They default to the live MY-EAR site even without a room. A configured server replaces that origin. The player blocks new windows and outside top-level navigation. The native Back or Done control closes it. Quiz progress stays in the embedded browser, separate from other browsers. Playback needs a connection and a publisher that permits embedding. On Android, **Pair a device** opens Bluetooth and **Hearing settings** opens Accessibility. Available controls depend on the phone. **Visits**, **Speech games**, **My progress**, **Video subtitles** and **Daily care** open web features.
+For shared rooms, choose **Connect to server**, enter `https://my-ear-access.vercel.app` and save. A trusted self-hosted HTTPS origin also works. Omit the trailing slash. A phone's `localhost` refers to the phone itself. **Show as signs** beside **Speak** opens the typed reply in the configured in-app dictionary without putting the text in the URL. **Indian Sign Language → ISL course** and **Video dictionary** use an Android WebView or iOS WKWebView. They default to the live MY-EAR site even without a room. A configured server replaces that origin. The player blocks new windows and outside top-level navigation. The native Back or Done control closes it. Quiz progress stays in the embedded browser, separate from other browsers. Playback needs a connection and a publisher that permits embedding. On Android, **Pair a device** opens Bluetooth and **Hearing settings** opens Accessibility. Available controls depend on the phone. **Visits**, **Speech games**, **My progress**, **Video subtitles** and **Daily care** open web features.
 
 To set a default server at build time or create a debug APK, run inside `client/`.
 
@@ -561,6 +584,7 @@ done
 | [Account browser tests](tools/account.cjs) and [inbox](tools/inbox.cjs) | Recovery, independent-browser sync and conflict recovery, interrupted saves, albums, caption edits and mutual invitations |
 | [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
 | [Offline camera](tools/offline-reader.cjs) | Home Screen metadata, real MediaPipe startup, synthetic camera, asset cache checks and disconnected reload |
+| [ISL conversation](tools/conversation.cjs) and [offline reader](tools/offline-reader.cjs) | English and Hindi turns, speech and video fixtures, real tracker startup, blank capture, local examples with optional fixture, camera release and offline restart |
 | [Isolated ISL words](tools/words.cjs) | Model vocabulary, topics, capture, no-hand rejection, draft review and dictionary download. Optional held-out clips exercise predictions and Hindi output. |
 | [Translation](tools/translate.cjs) and [motion](tools/signs.cjs) | Character suggestions, simulated dictation and voice requests, video selection, course progress, continuous matching and hand animation using synthetic landmarks |
 | [Browser flows](tools/browser.cjs) | Two viewport sizes, QR, captions, glossary corrections, classroom mode, exports, postings, booking and offline reload |
@@ -634,7 +658,7 @@ The [full checklist](FEATURES.md) distinguishes software tests from device, prov
 
 | Area | What remains |
 | --- | --- |
-| Language and signs | Continuous ISL sentence recognition, grammatical translation, a signing avatar, independent signer evaluation, measured Hinglish recognition, automatic speaker identification and consent-based voice cloning |
+| Language and signs | Open-ended continuous ISL beyond the 45 supported sentences, grammatical translation, a signing avatar, independent signer evaluation, measured Hinglish recognition, automatic speaker identification and consent-based voice cloning |
 | Calls and meetings | Managed relay coverage, carrier phone captions, native meeting integrations, a meeting bot, speaker separation from a mixed microphone and shared family accounts |
 | Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and Apple Watch support |
 | Safety | Validated sound classification, background monitoring, reliable fall detection and emergency service integrations |
@@ -649,7 +673,7 @@ The [web mark](server/static/my-ear.svg) combines a cobalt speech bubble, a whit
 
 ## Sources and contributions
 
-- [SOURCES.md](SOURCES.md) records licenses, credits, data provenance and reproduction instructions for AI4Bharat Aksharantar, MediaPipe, jsQR, the fingerspelling coordinates, INCLUDE hand motion data and ISLRTC resources. Third-party notices are in [server/static/vendor](server/static/vendor).
+- [SOURCES.md](SOURCES.md) records licenses, credits, data provenance and reproduction instructions for AI4Bharat Aksharantar, MediaPipe, jsQR, the fingerspelling coordinates, INCLUDE hand motion data, ISL-CSLTR sentence frames and ISLRTC resources. Third-party notices are in [server/static/vendor](server/static/vendor).
 - iSign and other gated data require authorization. The BHASHINI adapter is a mocked experiment in the test suite. Free access to MY-EAR does not grant rights to train on or redistribute third-party content.
 - For a bug report, include the affected feature, device, browser version, language, steps to reproduce, expected result and actual result. Use synthetic examples. Remove credentials, room links, recordings, medical details and personal information before sharing logs or screenshots.
 - For changes, test the affected flows, update [the feature checklist](FEATURES.md) and record any new data source or permission. When cached web assets change, review the version and asset list in [sw.js](server/static/sw.js). Check the deployment separately after a release.

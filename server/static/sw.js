@@ -1,5 +1,5 @@
 // Cache only public UI assets. Keep tokens, messages and API responses out.
-const version = "myear-public-v25";
+const version = "myear-public-v26";
 const paths = [
   "/",
   "/my-ear.svg",
@@ -16,6 +16,8 @@ const paths = [
   "/subtitles.js",
   "/signs.js",
   "/translate.js",
+  "/conversation.js",
+  "/sentences.json",
   "/isl.js",
   "/words.json",
   "/visit.js",
@@ -30,7 +32,7 @@ const paths = [
 const visionVersion = "myear-vision-0.10.21-1";
 const visionAssets = new Set([
   "/fingers.json",
-  ...["gesture.task", "vision_bundle.mjs", "vision_wasm_internal.js",
+  ...["pose.task", "gesture.task", "vision_bundle.mjs", "vision_wasm_internal.js",
     "vision_wasm_internal.wasm", "vision_wasm_nosimd_internal.js",
     "vision_wasm_nosimd_internal.wasm"].map(file => "/vendor/dist/" + file)
 ]);

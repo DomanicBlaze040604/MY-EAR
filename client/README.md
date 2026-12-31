@@ -13,7 +13,9 @@ The default client works independently for local captions, phrase cards, spoken 
 
 Type a reply or use a caption, then choose **Show as signs** beside **Speak**. This opens the in-app dictionary with the text ready for review. The configured MY-EAR page receives the message after it loads. The web address stays free of reply text. Only configure servers you trust.
 
-**Sign videos** opens lessons or the dictionary inside MY-EAR. Android uses WebView and iOS uses WKWebView. Both use the configured MY-EAR origin or the live site by default. Choosing a lesson loads embedded ISLRTC videos from YouTube. Quizzes save correct answers locally in this web view. Use Back to MY-EAR or Done to leave. Android also offers shortcuts to system Bluetooth and accessibility settings.
+Under **Indian Sign Language**, tap **ISL conversation** to open the browser camera reader on the configured host. It compares one of 45 complete sentences at a time and offers editable English or Hindi suggestions. Conversation turns and remembered motions disappear when you close the panel. It cannot interpret open-ended signing. Review any result with the signer.
+
+**ISL course** and **Video dictionary** open inside MY-EAR. Android uses WebView and iOS uses WKWebView. Both use the configured MY-EAR origin or the live site by default. Choosing a lesson loads embedded ISLRTC videos from YouTube. Quizzes save correct answers locally in this web view. Use Back to MY-EAR or Done to leave. Android also offers shortcuts to system Bluetooth and accessibility settings.
 
 Use **Connect to server** and enter `https://my-ear-access.vercel.app` for shared caption rooms and the web tools. Speech games and My progress open the connected server's web app and use the browser's local storage. The translator is available at [Translate](https://my-ear-access.vercel.app/#translate). To configure a server at build time, set MYEAR_URL to the reachable HTTPS origin of the running API without a trailing slash.
 

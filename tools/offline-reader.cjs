@@ -26,7 +26,19 @@ const {chromium}=require("playwright");
       assert.equal(await p.getByLabel("Signed message").inputValue(),"");
       await p.getByRole("button",{name:"Stop camera",exact:true}).click();
     }
+    async function sentences(){
+      await p.keyboard.press("Escape");
+      await p.locator("#conversation").click();
+      await p.getByRole("button",{name:"Start camera",exact:true}).click();
+      await p.getByText(/Ready. After the countdown/).waitFor({timeout:55000});
+      await p.getByRole("button",{name:"Record sentence",exact:true}).click();
+      await p.getByRole("button",{name:"Finish",exact:true}).click();
+      await p.getByText(/No clear motion/).waitFor();
+      assert.equal(await p.getByLabel("Signed turn").inputValue(),"");
+      await p.getByRole("button",{name:"Stop camera",exact:true}).click();
+    }
     await camera();
+    await sentences();
     const cached=await p.evaluate(async()=>{
       const assets=[];
       for (const name of await caches.keys()) {
@@ -35,11 +47,14 @@ const {chromium}=require("playwright");
       return assets;
     });
     assert(cached.includes("/vendor/dist/gesture.task"));
+    assert(cached.includes("/vendor/dist/pose.task"));
+    assert(cached.includes("/sentences.json"));
     assert(cached.some(x=>x.endsWith(".wasm")));
     assert(!cached.some(x=>x.startsWith("/api/")));
     await p.context().setOffline(true);
     await p.reload();
     await camera();
+    await sentences();
     assert.deepEqual(errors,[]);
     console.log("Home Screen metadata, camera capture and real tracker restart offline passed");
   } finally {await browser.close()}

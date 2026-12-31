@@ -784,3 +784,24 @@ body.project #pageEnd,body.lessonPlayer #pageEnd[hidden] {display:none}
 #body .sequenceReview input { width:100%; margin-block:.4rem }
 #body .sequenceReview button { min-height:44px; margin: .2rem }
 #body .sequenceReview > div { margin-bottom:1rem }
+
+.conversation {overflow-wrap:anywhere}
+.conversation a {color:var(--blue);text-decoration:underline}
+.conversation > :first-child {font-size:.95rem}
+.conversation > :nth-child(2) {display:flex;gap:8px;flex-wrap:wrap}
+.conversation select {flex:1 1 8rem;padding-inline:10px}
+.conversation button {margin-right:4px}
+.conversation .phraseList {max-height:32vh;overflow-y:auto}
+.conversation .phraseList button {display:block;width:100%;text-align:left;background:white;border-radius:12px}
+.sentenceCapture {background:#162754;color:white;padding:16px;border-radius:20px;margin:14px 0}
+.sentenceCapture p {margin:0 0 10px}
+.sentenceCapture button {color:#152039;margin:4px;padding:12px 16px}
+.sentenceCapture .primary {background:#73f5cf}
+.sentenceCapture video {width:100%;max-height:36vh;object-fit:contain;transform:scaleX(-1);border-radius:12px;background:#081534}
+.sentenceCapture progress {accent-color:#73f5cf;margin-bottom:8px}
+.conversation [role=log] {max-height:38vh;overflow:auto;color:#152039}
+.conversation [role=log] > div {width:fit-content;max-width:90%;padding:10px 16px;margin:8px 0;white-space:pre-wrap}
+.conversation .signed {background:#e7edff;border-radius:16px 16px 16px 3px}
+.conversation .reply {margin-left:auto!important;background:#cef6eb;border-radius:16px 16px 3px}
+.conversation [role=log] strong {display:block;font-size:.8rem}
+.conversation .fine {font-size:.9rem}

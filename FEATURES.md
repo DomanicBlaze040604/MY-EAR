@@ -19,6 +19,7 @@ Four Hindi and English exercises cover word order, listening to similar sounds, 
 3. **Text to voice** reads English or Hindi aloud and can convert Roman Hindi before speaking. Voice availability depends on the device.
 4. **[Read whole ISL signs](https://my-ear-access.vercel.app/#isl)** uses a separate on-device model with 262 isolated signs and 15 topics. Select English or Hindi, check the supported signs, tap **Read one sign**, then select a suggestion to append it. For up to ten signs choose **Start sign sequence**, lower both hands between words and confirm or edit the suggestions. No automatic speaking or sharing. In 1,070 held-out clips the unfiltered topic setting showed suggestions on 827 and included the correct answer on 486. It can mistake unrelated movements for known words.
 5. **Show as signs** on Android and iPhone opens the in-app dictionary from a typed reply or caption. The message travels to the configured page after loading and stays out of the URL.
+6. **[ISL conversation](https://my-ear-access.vercel.app/#conversation)** accepts one of 45 listed sentences, signed continuously within a single turn. Choose a topic and output language, start the camera, press **Record sentence** and sign after the countdown. Review suggestions, correct the text, speak and add the turn. Your partner can type or dictate a reply and play dictionary signs. Tap a listed sentence for camera-free use. Up to 20 personal motions and the thread stay in memory until cleared or closed. The clipboard button copies confirmed turns. In 308 recorded examples the correct sentence appeared among up to three suggestions 135 times across all topics and 225 times with the correct topic selected.
 
 On 4,825 held-out coordinates the fingerspelling reader returned 3,835 correct suggestions, 320 incorrect suggestions and 670 rejections. These numbers describe one dataset, without an independent signer or physical camera study. [Source and evaluation method](SOURCES.md). The browser test in `tools/translate.cjs` checks the conversion flow with coordinate, dictation and voice fixtures. It verifies playlist construction without streaming the videos.
 
@@ -43,7 +44,7 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 | Meetings | Share audio from an authorized browser tab, including a meeting or video | Synthetic audio track. Browser support varies. No native Zoom or Meet bot. Local files use the separate subtitle tool. |
 | Classroom | Projector layout and large type | Browser |
 | Personal video calls | Two seats, invitation link, camera, mic, chat, optional shared speech captions and host termination | Two Chromium sessions with synthetic media. Requires a viable direct network path. No telephone network integration. |
-| [Mitra guide](https://my-ear-access.vercel.app/#guide) | Bilingual search, highlighted walkthrough, progress, optional speech outside rooms and separate phone guide | 31 home topics and 14 room stops. Local search over authored explanations. Flutter includes offline phone help. |
+| [Mitra guide](https://my-ear-access.vercel.app/#guide) | Bilingual search, highlighted walkthrough, progress, optional speech outside rooms and separate phone guide | 32 home topics and 14 room stops. Local search over authored explanations. Flutter includes offline phone help. |
 | Accessibility | Responsive layouts, contrast toggle, keyboard controls, live regions, reduced motion | Desktop and mobile viewport checks. No formal WCAG audit. |
 | 3D visualizer | Rotate, drag, change height and respond to microphone volume | Browser |
 | Offline | Cached web shell, phrase cards and local Hindi lookup after first load | Browser offline reload. Live sessions require connectivity. |
@@ -52,6 +53,7 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 
 | Feature | What works | Verification and limits |
 | --- | --- | --- |
+| Sentence reader | Bilingual review, 45 fixed sentences across six topics, repeated turns, temporary personal matching and sign video replies | Simulated camera, motion fixture, speech stubs and real offline tracker startup. Open-ended translation and live signer validation remain outstanding. |
 | ISL lookup | Hindi or English typing, dictation or caption lookup, multiword matching, related terms and embedded ISLRTC videos | Core links and external indexes. 16,181 normalized search terms observed, including aliases. External videos can change. |
 | Camera gestures | Seven MediaPipe shortcuts, editable text and speech | Model startup with simulated camera. The shortcuts are separate from ISL. |
 | Personal signs | Teach a motion, match isolated or repeated signs with pauses, edit and speak the text, animate taught hand movements in phrase order, save up to 20 examples in a passphrase-protected .myear file and reopen it for camera-free replay | Synthetic motion and browser tests cover file export, rejection of a wrong passphrase, replay and matching after import. Unsaved examples clear on close. No full ISL interpretation or signing avatar. |
@@ -92,7 +94,7 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 
 ## Outstanding integrations
 
-Full ISL sentence recognition and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, Apple Watch support, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
+Unrestricted ISL conversation and avatar translation, trained Hinglish models, voice cloning, automatic diarization, a meeting bot, carrier calls, family account management, Auracast, full hearing aid tracking and clinician tuning, Apple Watch support, validated fall and alarm detection, staffed medical and interpreter services, insurance claims assistance and job placement are unavailable. iSign data and live BHASHINI services need authorization. Clinical validation, independent backups of the hosted project, moderation operations, accessibility evaluation and store publishing remain open.
 
 ## Evidence
 

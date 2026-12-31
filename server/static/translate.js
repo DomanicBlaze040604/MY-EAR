@@ -60,7 +60,8 @@ function translator() {
     "p",
     "Choose how to start a conversation. You can review the result before speaking.",
   );
-  button("Sign to text and voice", () => fingerspell()).className = "primary";
+  button("ISL conversation", () => conversation()).className = "primary";
+  button("Sign to text and voice", () => fingerspell());
   button("Read whole ISL signs", () => fingerspell(true));
   button("Speech or text to ISL", () => dictionary());
   button("Text to voice", () => dictionary("", true));
@@ -134,6 +135,12 @@ async function fingerspell(wordMode = false, draft = "") {
     stop();
     document.removeEventListener("visibilitychange", hide);
     fingerspell(!wordMode, out.value);
+  });
+  button("ISL conversation", () => {
+    active = false;
+    stop();
+    document.removeEventListener("visibilitychange", hide);
+    conversation(out.value);
   });
   const video = node("video", "");
   video.playsInline = true;
