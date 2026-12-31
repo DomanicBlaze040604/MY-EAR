@@ -790,6 +790,7 @@ async function board(refreshOnly = false, before = null) {
   )
     return;
   show("Community and jobs");
+  button("Open MY-EAR Social",()=> $("social").click());
   node(
     "p",
     "Members can read these messages. Keep personal and medical details private. Never pay to apply for work.",

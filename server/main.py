@@ -302,7 +302,9 @@ async def guarded_request(request, call_next):
             return JSONResponse({"detail": "Invalid origin"}, 403)
         size = request.headers.get("content-length", "0")
         maximum = 524288 if request.url.path == "/api/progress" else 98304
-        if not size.isdecimal() or len(size) > 6 or int(size) > maximum:
+        if request.url.path == "/api/social/publish":
+            maximum = 2200000
+        if not size.isdecimal() or len(size) > 7 or int(size) > maximum:
             return JSONResponse({"detail": "Request too large"}, 413)
     if (
         start < unavailable_until
@@ -1174,10 +1176,13 @@ def account_key(user):
 
 if __package__:
     from .progress import install_progress
+    from .social import install_social
 else:
     from progress import install_progress
+    from social import install_social
 
 install_progress(app, Base, current, session, limit, now, account_key)
+install_social(app, Base, current, session, limit, now)
 
 if not hosted:
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True))

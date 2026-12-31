@@ -57,6 +57,24 @@ const {chromium} = require("playwright");
     await other.getByRole("button",{name:"Resume session"}).waitFor();
     await other.close();
     console.log("Independent browser restored the account goal and unfinished session");
+    await p.keyboard.press("Escape");
+    await p.click("#social");
+    await p.getByLabel("Your handle").fill("tester_"+Date.now());
+    await button("Save profile").click();
+    await button("+ Create").click();
+    const caption="A caption "+Date.now();
+    await p.getByLabel("Write a caption or describe the video").fill(caption);
+    await button("Publish").click();
+    await p.getByText(caption,{exact:true}).waitFor();
+    await button("Like · 0").click();
+    await button("Unlike · 1").waitFor();
+    await p.reload();
+    await p.click("#social");
+    await button("Unlike · 1").waitFor();
+    p.once("dialog",dialog=>dialog.accept());
+    await button("Delete").click();
+    await p.getByText("Nothing here yet.",{exact:true}).waitFor();
+    console.log("Private social post and like persisted across reload, deletion verified");
     // Simulated GIS client handles display and callback only. Real signature checks run in Python.
     await p.route("**/api/google/start",r=>r.fulfill({json:{clientId:"test",nonce:"test-nonce"}}));
     await p.route("https://accounts.google.com/gsi/client",r=>r.fulfill({

@@ -1,4 +1,4 @@
-"""Exercise all five snapshot sections using an isolated CI PostgreSQL service."""
+"""Exercise all snapshot sections using an isolated CI PostgreSQL service."""
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -10,6 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
 from restore_drill import restore
 
 fixture = {
+    "profiles": [{"owner":8,"handle":"exercise","bio":"","private":True,"created":10}],
+    "social_items": [{"id":5,"owner":8,"kind":"post","body":"practice","mime":None,"media":None,
+                      "parent":None,"peer":None,"created":10}],
+    "social_edges": [{"key":"save:8:5","owner":8,"peer":8,"action":"save","item":5,"created":11}],
     "progress": [{"owner":8, "version":"fixture", "data":"{}", "updated":10}],
     "users": [{"id": 8, "email": "exercise@example.invalid", "password": "disabled",
                "role": "staff"}],
@@ -23,6 +27,11 @@ archive = json.dumps({"format": "myear-v1", "taken_at": datetime.now(timezone.ut
                       "payload": fixture})
 with psycopg.connect(host="127.0.0.1", user="postgres", dbname="myear_restore_fixture") as db:
     restore(db, archive)
+    assert db.execute("""
+        SELECT p.handle,i.body,e.action,nextval('myear.social_items_id_seq')
+        FROM myear.profiles p JOIN myear.social_items i ON p.owner=i.owner
+        JOIN myear.social_edges e ON e.item=i.id
+    """).fetchone() == ("exercise","practice","save",6)
     assert db.execute("SELECT owner,version FROM myear.progress").fetchall() == [(8,"fixture")]
     assert db.execute("""
         SELECT u.id, k.id, s.id, v.slot, p.id FROM myear.users u

@@ -82,6 +82,8 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 | --- | --- | --- |
 | Accounts | Register, sign in, sign out, add or revoke passkeys, device PIN or biometrics through WebAuthn | API, password round trip and virtual authenticator. Password signup lacks email verification and recovery. |
 | Google sign-in | Conditional Google Identity Services login and explicit linking after signing into an existing account | Requires an authorized Google Web client ID. Automated tests use signed fixtures and a simulated provider. Live Google login requires provider setup. |
+| [Social](https://my-ear-access.vercel.app/#social) | Private-by-default profiles, people search, follow approvals, feed and caption search, photos, 24-hour stories, video clips, comments, likes, saves, links and activity | Web. One file up to 1.5 MB. No live broadcasts, carousels, advanced editing, ranking or push notifications. |
+| Messaging and safety | Mutual followers can send text. Block, unblock, report, delete own items and admin review | Server-stored messages, no group chat or end-to-end encryption. Separate from the community board. |
 | Community | Post, read, paginate and remove own messages | API and browser. Admin can remove posts. |
 | Jobs | Staff publish openings and members browse them, plus the NCS link | Role tests. No recruiting or placement service. |
 | Clinic and admin | Staff schedule, see bookings on their own slots, assign interpreters and publish jobs. Admin sees account and booking totals. | API and browser. No enterprise tenant provisioning. |

@@ -6,7 +6,7 @@
 
 **Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
-[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
+[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Social](https://my-ear-access.vercel.app/#social) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
 
 **First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 31 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
 
@@ -91,6 +91,16 @@ Choose **Text to voice**, enter a message and select **Speak text**. Try `नम
 
 The browser encrypts labels and two-dimensional hand coordinates using AES-256-GCM with a random nonce and a key derived using PBKDF2-SHA-256 with 600,000 iterations and a random salt. No video, passphrase or sign file is sent to the API. Treat the files as private. Deleting an example from the panel leaves existing downloads unchanged. Device speech services may process text when you choose to speak.
 
+## MY-EAR Social
+
+[Open Social](https://my-ear-access.vercel.app/#social) and sign in. Pick a handle and optional bio. The handle and bio are visible to other members. New profiles require follower approval by default. Uncheck that option to let signed-in social members see your posts. The original community and jobs board has its own audience and permissions.
+
+- Choose **+ Create** for a text post, a photo, a short video clip or a 24-hour story. Include a written description or transcript. Only upload content you have permission to share. Remove location and other private metadata from videos first. Images are converted to WebP. Video playback depends on browser codecs.
+- Choose **People** to search handles, follow, approve requests or block a profile. Mutual followers can send text messages. Open **Activity** for recent events and **Saved** for bookmarks. Refresh for new messages.
+- **Feed** lists visible posts newest first. Search caption text or hashtags, like a post, comment, save or copy a link. The link still requires permission. Comments share the post’s audience, even on a private account.
+- **Delete** removes your item. **Report** submits an item for admin review. Blocking removes both follow connections and hides each other’s profiles and conversations within Social. Unblocking can restore access to old messages. Messages are stored on the server without end-to-end encryption. Admins can review reported items. Keep medical and identifying information out of posts and chats.
+- One file per post, up to 1.5 MB. The free deployment allows 4 MB of encoded media per account and 10 MB total. Text posts remain available when media storage fills. This release has no livestreams, multi-photo posts, group chat, commercial music library, editing suite, push alerts or algorithmic recommendations.
+
 ## Speech games and progress
 
 Open [Speech games](https://my-ear-access.vercel.app/#practice) under Practice and daily care. Select **English** or **हिन्दी**, then choose 3, 5, 8 or 10 rounds. A mixed session cycles through the games in order. A shorter session may include only some of them.
@@ -165,6 +175,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | Listening and masking | Left and right headphone tone exercises and timed background noise | Uncalibrated exercises. Keep listening levels comfortable. |
 | Motion check-in | Foreground impact cue, vibration, dismiss and SOS draft | Device motion permission is required. A dropped phone can trigger a cue. |
 | [Hearing aid support](https://my-ear-access.vercel.app/#care) | Read a compatible Bluetooth Battery Service, save a phone location, reopen it in maps or forget it, and request a fitting review | A bookmark cannot locate a moving device. The app cannot change hearing aid settings. |
+| [Social](#my-ear-social) | Profiles, follows, feed, stories, short clips, comments, likes, saves, messages and reporting. | Sign in and create a profile. |
 | Community and jobs | Members browse and post discussions. Staff publish jobs. Authors and admins can remove posts. | Members can read posted information. Keep personal and medical details private. |
 | Public services | [National Career Service](https://www.ncs.gov.in/), [UDID](https://www.swavlambancard.gov.in/) and [myScheme](https://www.myscheme.gov.in/) | Applications and eligibility decisions remain with the official services. |
 | Accessibility and visuals | Contrast toggle, larger captions, keyboard controls, live regions, reduced-motion styles and a draggable 3D sound visualization with optional mic input | Formal WCAG evaluation and assistive technology studies remain open. |
@@ -298,6 +309,7 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 | Sessions and challenges | Temporary store | Hashed session token mapped to account for up to 24 hours or logout. Passkey challenges are single-use and expire after two minutes. |
 | Rooms and calls | Temporary store | Room messages, owner keys and call invitations expire within one hour. Participant presence lasts 15 seconds between refreshes. Signaling queues hold up to 100 messages for 20 seconds. |
 | Journal | Browser local storage | AES-256-GCM encrypted notes. A separate passphrase of at least 12 characters derives the key with PBKDF2. Losing it or clearing site data can make notes unrecoverable. |
+| `profiles`, `social_items`, `social_edges` | Application database | Social membership, posts, media, messages and interactions. Daily snapshots retain up to seven days of records and exclude stories. |
 | `progress` | Application database | Private account history, practice scores, goals, lessons and ISL quiz state. Optimistic revision checks protect concurrent edits. |
 | Other device data | Browser storage or Flutter preferences | Contrast, guest progress, optional saved location and mobile preferences such as trusted contact and server address. These are separate from the encrypted journal. |
 | Exports and media | User device | Downloaded TXT, SRT and appointment files remain until deleted. Personal sign examples clear on close. Any saved .myear file remains on your device. Call media is not saved by the API. |
@@ -453,6 +465,10 @@ Routes are relative to the app origin. Use JSON request bodies and same-origin c
 | `POST /api/auth/{action}` | `register` or `login` with `email` and `password`. Sets the session cookie. |
 | `POST /api/google/start` | Issue a five-minute challenge for login or authenticated linking. |
 | `POST /api/google/verify` | Consume the challenge and validate a signed Google ID token before issuing a session. |
+| `GET /api/social/me`, `POST /api/social/profile` | Load membership or set the handle, bio and privacy. |
+| `GET /api/social/people`, `GET /api/social/activity` | Search and page through relationships, or read recent notifications. |
+| `POST /api/social/publish`, `GET /api/social/feed` | Create an item or read an authorized page of posts, conversations, comments or reports. |
+| `GET /api/social/media/{item_id}`, `POST /api/social/action` | Read authorized media, follow, react, block, report or moderate. |
 | `GET /api/progress` | Current account’s learning record, revision and update time. |
 | `POST /api/progress` | Save validated results for the current owner and revision. Stale writes return 409. |
 | `GET /api/me` | Current email, admin, staff and Google link flags. |
@@ -572,7 +588,7 @@ The public web app was deployed to **Vercel Hobby** with a **Supabase Free** Pos
 
 ### Publish a fresh installation
 
-1. Provision an isolated PostgreSQL project. As the database owner apply [schema and grants](ops/supabase.sql), [temporary state expiry](ops/expire.sql), [booking keys](ops/booking.sql), [booking key expiry](ops/request_expiry.sql) and [daily snapshots](ops/recovery.sql) in that order. These are initial migrations. Check migration history before applying anything to an existing database.
+1. Provision an isolated PostgreSQL project. As the database owner apply [schema and grants](ops/supabase.sql), [temporary state expiry](ops/expire.sql), [booking keys](ops/booking.sql), [progress](ops/progress.sql), [social](ops/social.sql), [booking key expiry](ops/request_expiry.sql) and [daily snapshots](ops/recovery.sql) in that order. These are initial migrations. Check migration history before applying anything to an existing database.
 2. Enable the restricted runtime login with a fresh secret via a secure admin session. Keep the private schemas outside the public Data API. Store the pooler connection string in Vercel's sensitive production settings. Use transaction pooling on port 6543 with TLS.
 3. Follow the deployment file list in [operations](ops/README.md). [Vercel configuration](vercel.json) builds the static directory, requests the Mumbai region, routes `/api/*` to the Python function and sets a 30-second function limit. Keep local databases, private environment files and archives out of uploads.
 4. Check [the configuration endpoint](https://my-ear-access.vercel.app/api/config) on the public pilot or its equivalent on your host. Verify demo mode is off. Create and close a temporary room to check database writes. Confirm anonymous requests to member endpoints are rejected.

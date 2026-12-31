@@ -375,3 +375,81 @@ def test_private_learning_history(api, monkeypatch):
     assert api.get("/api/progress", headers=first).json()["data"]["speech"] is None
     data["audio"] = "disallowed"
     assert api.post("/api/progress", headers=first, json=change).status_code == 422
+
+
+def test_social_access(api, monkeypatch):
+    import base64
+    from io import BytesIO
+    from PIL import Image
+
+    old_limit = main.limit
+    monkeypatch.setattr(main, "limit", lambda req, group, n: old_limit(req, "socialtest_"+group, n))
+    a, b, c = login(api), login(api), login(api)
+    base = "/api/social/"
+    assert api.get(base+"me").status_code == 401
+    assert api.get(base+"me", headers=a).json() == {"profile": None}
+    assert api.get(base+"feed", headers=b).status_code == 403
+
+    def profile(who, private=True):
+        res = api.post(base+"profile", headers=who, json={"handle":"u"+secrets.token_hex(5), "private":private})
+        assert res.is_success, res.text
+        return res.json()["id"]
+
+    def publish(who, kind, body, **fields):
+        return api.post(base+"publish", headers=who, json=dict(kind=kind,body=body,**fields))
+
+    def action(who, name, target):
+        return api.post(base+"action", headers=who, json=dict(action=name,target=target))
+
+    def read(who, view, target=0, **filters):
+        res = api.get(base+"feed", headers=who, params=dict(view=view,target=target,**filters))
+        assert res.is_success, res.text
+        return res.json()
+
+    aid, bid = profile(a), profile(b, False)
+    profile(c)
+    buf = BytesIO()
+    Image.new("RGB", (10, 10), "blue").save(buf, format="PNG")
+    data = base64.b64encode(buf.getvalue()).decode()
+    assert publish(a, "clip", "Bad format", media="data:video/mp4;base64,"+data).status_code == 422
+    post = publish(a, "post", "नमस्ते #hello", media="data:image/png;base64,"+data).json()["id"]
+    media = base+"media/"+str(post)
+    assert api.get(media, headers=b).status_code == 404
+    assert read(b, "post", post) == []
+    assert action(b, "follow", aid).is_success
+    assert api.get(base+"people?view=requests", headers=a).json()[0]["id"] == bid
+    assert read(b, "post", post) == []
+    assert action(a, "accept", bid).is_success
+    assert read(b, "following", q="#hello")[0]["id"] == post
+    assert api.get(media, headers=b).headers["content-type"] == "image/webp"
+    assert action(b, "like", post).is_success
+    assert action(b, "save", post).is_success
+    assert read(b, "saved")[0]["likes"] == 1
+    reply = publish(b, "reply", "Hello", parent=post).json()["id"]
+    assert read(a, "comments", post)[0]["id"] == reply
+    assert api.get(base+"feed?view=comments&target="+str(post), headers=c).status_code == 404
+    assert action(c, "remove", reply).status_code == 403
+    assert action(b, "remove", reply).is_success
+    assert publish(b, "message", "Private", peer=aid).status_code == 403
+    assert action(a, "follow", bid).is_success
+    message = publish(b, "message", "Private", peer=aid).json()["id"]
+    assert read(a, "chat", bid)[0]["id"] == message
+    assert read(c, "chat", bid) == [] and read(c, "post", message) == []
+    assert "message" in [e["action"] for e in api.get(base+"activity",headers=a).json()]
+    assert action(a, "report", message).is_success
+    assert api.get(base+"feed?view=reports",headers=c).status_code == 403
+    assert action(c,"dismiss",message).status_code == 403
+    story = publish(a, "story", "Today").json()["id"]
+    assert read(b, "stories")[0]["id"] == story
+    with main.engine.begin() as db:
+        table = main.Base.metadata.tables["social_items"]
+        db.execute(table.update().where(table.c.id==story).values(created=main.now()-86500))
+    assert read(b, "stories") == []
+    assert action(a, "block", bid).is_success
+    assert api.get(media, headers=b).status_code == 404
+    assert read(b, "saved") == []
+    assert api.get(base+"feed?view=chat&target="+str(aid), headers=b).status_code == 404
+    assert action(b,"follow",aid).status_code == 404
+    assert action(a,"unblock",bid).is_success
+    assert read(b,"post",post) == []
+    assert action(a,"remove",post).is_success

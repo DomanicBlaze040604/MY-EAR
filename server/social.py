@@ -1,0 +1,387 @@
+"""Opt-in community profiles. Authorization stays on the API, including media reads."""
+import base64
+import binascii
+import re
+from io import BytesIO
+from typing import Literal
+
+from fastapi import Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, and_, or_, select, delete, func, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, deferred
+
+
+class Form(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class ProfileForm(Form):
+    handle: str = Field(pattern=r"^[a-z][a-z0-9_]{2,23}$")
+    bio: str = Field(default="", max_length=160)
+    private: bool = True
+
+
+class Publication(Form):
+    kind: Literal["post", "story", "clip", "message", "reply"]
+    body: str = Field(min_length=1, max_length=1000)
+    peer: int | None = Field(default=None, gt=0, le=2147483647)
+    parent: int | None = Field(default=None, gt=0, le=2147483647)
+    media: str = Field(default="", max_length=2100000)
+
+
+class Action(Form):
+    action: Literal["follow","unfollow","accept","decline","block","unblock",
+                    "like","unlike","save","unsave","report","dismiss","remove"]
+    target: int = Field(gt=0, le=2147483647)
+
+
+def media_input(value, kind):
+    from PIL import Image, ImageOps
+    if not value:
+        if kind == "clip":
+            raise HTTPException(422, "Choose a video for a clip.")
+        return None, None
+    if kind not in ("post", "clip", "story"):
+        raise HTTPException(422, "This action only accepts text.")
+    prefix, _, data = value.partition(",")
+    try:
+        raw = base64.b64decode(data, validate=True)
+        if len(raw) < 16 or len(raw) > 1500000:
+            raise ValueError()
+        if prefix == "data:video/mp4;base64" and raw[4:8] == b"ftyp":
+            return "video/mp4", data
+        if prefix == "data:video/webm;base64" and raw[:4] == bytes.fromhex("1a45dfa3") and b"webm" in raw[:128]:
+            return "video/webm", data
+        if kind == "clip" or prefix not in ("data:image/jpeg;base64","data:image/png;base64","data:image/webp;base64"):
+            raise ValueError()
+        with Image.open(BytesIO(raw), formats=["JPEG","PNG","WEBP"]) as picture:
+            if picture.width * picture.height > 10000000:
+                raise ValueError()
+            picture.thumbnail((1280,1280))
+            img = ImageOps.exif_transpose(picture).convert("RGB")
+            img.info.clear()
+            output = BytesIO()
+            img.save(output, format="WEBP", quality=80)
+            return "image/webp", base64.b64encode(output.getvalue()).decode()
+    except (ValueError, OSError, binascii.Error, Image.DecompressionBombError):
+        raise HTTPException(422, "Use a valid photo or MP4/WebM video up to 1.5 MB.") from None
+
+
+def install_social(app, Base, current, session, limit, now):
+    class Profile(Base):
+        __tablename__ = "profiles"
+        owner = Column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+        handle = Column(String, unique=True, nullable=False)
+        bio = Column(String, nullable=False)
+        private = Column(Boolean, nullable=False)
+        created = Column(Integer, nullable=False)
+
+    class Item(Base):
+        __tablename__ = "social_items"
+        id = Column(Integer, primary_key=True)
+        owner = Column(ForeignKey("profiles.owner", ondelete="CASCADE"), nullable=False, index=True)
+        kind = Column(String, nullable=False, index=True)
+        body = Column(String, nullable=False)
+        mime = Column(String)
+        media = deferred(Column(String))
+        peer = Column(ForeignKey("profiles.owner", ondelete="CASCADE"), index=True)
+        parent = Column(ForeignKey("social_items.id", ondelete="CASCADE"), index=True)
+        created = Column(Integer, nullable=False)
+
+    class Edge(Base):
+        __tablename__ = "social_edges"
+        key = Column(String, primary_key=True)
+        owner = Column(ForeignKey("profiles.owner", ondelete="CASCADE"), nullable=False, index=True)
+        peer = Column(ForeignKey("profiles.owner", ondelete="CASCADE"), nullable=False, index=True)
+        action = Column(String, nullable=False)
+        item = Column(ForeignKey("social_items.id", ondelete="CASCADE"), index=True)
+        created = Column(Integer, nullable=False)
+
+    def commit(db):
+        try:
+            db.commit()
+        except IntegrityError:
+            raise HTTPException(409, "This handle or action is already in use.") from None
+
+    def unavailable():
+        raise HTTPException(404, "No longer available.")
+
+    def key(action, owner, target):
+        return f"{action}:{owner}:{target}"
+
+    def connected(db, me, target, action="follow"):
+        return db.get(Edge, key(action,me,target)) is not None
+
+    def denied(db, me, peer):
+        return connected(db,me,peer,"block") or connected(db,peer,me,"block")
+
+    def visible(db, me, post):
+        if not post or post.kind not in ("post","story","clip"):
+            unavailable()
+        if post.kind=="story" and post.created <= now()-86400:
+            unavailable()
+        if post.owner != me:
+            profile = db.get(Profile,post.owner)
+            if not profile or denied(db,me,post.owner) or (
+                profile.private and not connected(db,me,post.owner)
+            ):
+                unavailable()
+        return post
+
+    def account(p):
+        return dict(id=p.owner, handle=p.handle, bio=p.bio, private=p.private)
+
+    def need_profile(db, user):
+        me = db.get(Profile,user.id)
+        if not me:
+            raise HTTPException(403, "Create your social profile first.")
+        return me.owner
+
+    @app.get("/api/social/me")
+    def social_me(user=Depends(current), db: Session=Depends(session)):
+        p = db.get(Profile,user.id)
+        if not p:
+            return {"profile":None}
+        stats = {}
+        for field,col in (("followers",Edge.peer),("following",Edge.owner)):
+            stats[field]=db.scalar(select(func.count()).select_from(Edge).where(
+                col==user.id, Edge.action=="follow"))
+        return dict(profile=account(p),admin=user.role=="admin",**stats)
+
+    @app.post("/api/social/profile")
+    def profile(body: ProfileForm, request: Request, user=Depends(current), db: Session=Depends(session)):
+        limit(request,"profile",10)
+        if body.handle in {"admin","moderator","support","myear","official"}:
+            raise HTTPException(422, "Choose another handle.")
+        p = db.get(Profile,user.id)
+        if not p:
+            p=Profile(owner=user.id,created=now())
+            db.add(p)
+        p.handle,p.bio,p.private=body.handle,body.bio,body.private
+        commit(db)
+        return account(p)
+
+    def exclusions(me):
+        return select(Edge.peer).where(Edge.owner==me,Edge.action=="block").union(
+            select(Edge.owner).where(Edge.peer==me,Edge.action=="block"))
+
+    @app.get("/api/social/people")
+    def people(view: Literal["search","followers","following","requests","blocked"]="search",
+               q: str=Query("",max_length=24), after: int=Query(0,ge=0,le=2147483647),
+               user=Depends(current), db: Session=Depends(session)):
+        me=need_profile(db,user)
+        stmt=select(Profile).where(Profile.owner!=me,Profile.owner>after)
+        if view=="blocked":
+            stmt=stmt.where(Profile.owner.in_(select(Edge.peer).where(Edge.owner==me,Edge.action=="block")))
+        else:
+            stmt=stmt.where(Profile.owner.not_in(exclusions(me)))
+            if view in ("followers","requests"):
+                stmt=stmt.where(Profile.owner.in_(select(Edge.owner).where(
+                    Edge.peer==me,Edge.action==("follow" if view=="followers" else "request"))))
+            if view=="following":
+                stmt=stmt.where(Profile.owner.in_(select(Edge.peer).where(Edge.owner==me,Edge.action=="follow")))
+        if q:
+            stmt=stmt.where(Profile.handle.contains(q.lower().lstrip("@"),autoescape=True))
+        profiles=list(db.scalars(stmt.order_by(Profile.owner).limit(20)))
+        ids=[p.owner for p in profiles]
+        edges=list(db.scalars(select(Edge).where(Edge.action.in_(["follow","request"]),
+            or_(and_(Edge.owner==me,Edge.peer.in_(ids)),and_(Edge.peer==me,Edge.owner.in_(ids))))))
+        outgoing={e.peer:e.action for e in edges if e.owner==me}
+        incoming={e.owner for e in edges if e.peer==me and e.action=="follow"}
+        return [dict(**account(p),relationship=outgoing.get(p.owner),
+                     mutual=outgoing.get(p.owner)=="follow" and p.owner in incoming) for p in profiles]
+
+    @app.post("/api/social/publish")
+    def publish(body: Publication, request: Request, user=Depends(current), db: Session=Depends(session)):
+        me=need_profile(db,user)
+        limit(request,"social",30)
+        if (body.kind=="message") != bool(body.peer) or (body.kind=="reply") != bool(body.parent):
+            raise HTTPException(422,"Check the recipient or thread.")
+        if body.kind=="message":
+            if denied(db,me,body.peer) or not (connected(db,me,body.peer) and connected(db,body.peer,me)):
+                raise HTTPException(403, "Messages require mutual follows.")
+        if body.kind=="reply":
+            parent=visible(db,me,db.get(Item,body.parent))
+            if parent.kind=="story":
+                raise HTTPException(422, "Stories do not support replies.")
+        mime,data=media_input(body.media,body.kind)
+        if data:
+            limit(request,"social_upload",6)
+            if db.bind.dialect.name=="postgresql":
+                db.execute(text("select pg_advisory_xact_lock(1378319)"))
+            size=func.coalesce(func.sum(func.length(Item.media)),0)
+            total,own=db.execute(select(size,func.sum(func.length(Item.media)).filter(Item.owner==me))).one()
+            if total+len(data)>10000000 or (own or 0)+len(data)>4000000:
+                raise HTTPException(413, "Media storage is full. Remove a media post or share text.")
+        entry=Item(owner=me,kind=body.kind,body=body.body,media=data,mime=mime,
+                   parent=body.parent,peer=body.peer,created=now())
+        db.add(entry)
+        commit(db)
+        return {"id":entry.id}
+
+    @app.get("/api/social/feed")
+    def feed(view: Literal["discover","following","stories","clips","profile","saved","comments","chat","reports","post"]="discover",
+             target: int=Query(0,ge=0,le=2147483647), before: int=Query(2147483647,gt=0,le=2147483647),
+             q: str=Query("",max_length=60),user=Depends(current),db: Session=Depends(session)):
+        me=need_profile(db,user)
+        stmt=select(Item,Profile.handle).join(Profile,Profile.owner==Item.owner).where(Item.id<before)
+        follows=select(Edge.peer).where(Edge.owner==me,Edge.action=="follow")
+        hidden=exclusions(me)
+        if view=="reports":
+            if user.role!="admin":
+                raise HTTPException(403)
+            stmt=stmt.where(Item.id.in_(select(Edge.item).where(Edge.action=="report")),
+                            or_(Item.kind!="story",Item.created>now()-86400))
+        else:
+            stmt=stmt.where(Item.owner.not_in(hidden))
+            if view=="chat":
+                if not target or denied(db,me,target):
+                    unavailable()
+                stmt=stmt.where(Item.kind=="message", or_(
+                    and_(Item.owner==me,Item.peer==target),and_(Item.owner==target,Item.peer==me)))
+            elif view=="comments":
+                visible(db,me,db.get(Item,target))
+                stmt=stmt.where(Item.kind=="reply",Item.parent==target)
+            else:
+                stmt=stmt.where(or_(Item.owner==me,Profile.private.is_(False),Item.owner.in_(follows)))
+                if view=="stories":
+                    stmt=stmt.where(Item.kind=="story",Item.created>now()-86400)
+                else:
+                    stmt=stmt.where(Item.kind.in_(["post","clip"]))
+                if view=="post":
+                    stmt=stmt.where(Item.id==target)
+                if view=="clips":
+                    stmt=stmt.where(Item.kind=="clip")
+                if view=="profile":
+                    stmt=stmt.where(Item.owner==target)
+                if view=="following":
+                    stmt=stmt.where(Item.owner.in_(follows))
+                if view=="saved":
+                    stmt=stmt.where(Item.id.in_(select(Edge.item).where(Edge.owner==me,Edge.action=="save")))
+        if q.strip():
+            stmt=stmt.where(Item.body.icontains(q.strip(),autoescape=True))
+        rows=db.execute(stmt.order_by(Item.id.desc()).limit(12)).all()
+        ids=[i.id for i,_ in rows]
+        likes=dict(db.execute(select(Edge.item,func.count()).where(
+            Edge.action=="like",Edge.item.in_(ids),Edge.owner.not_in(hidden)).group_by(Edge.item)).all())
+        counts=dict(db.execute(select(Item.parent,func.count()).where(
+            Item.parent.in_(ids),Item.owner.not_in(hidden)).group_by(Item.parent)).all())
+        flags=set(db.execute(select(Edge.item,Edge.action).where(Edge.owner==me,Edge.item.in_(ids))).all())
+        return [dict(id=i.id,kind=i.kind,body=i.body,handle=handle,owner=i.owner,
+                     created=i.created,media=i.mime,likes=likes.get(i.id,0),comments=counts.get(i.id,0),
+                     liked=(i.id,"like") in flags,saved=(i.id,"save") in flags,
+                     canDelete=i.owner==me or user.role=="admin")
+                for i,handle in rows]
+
+    @app.get("/api/social/activity")
+    def activity(user=Depends(current), db: Session=Depends(session)):
+        me=need_profile(db,user)
+        hidden=exclusions(me)
+        events=[dict(action=a,author=h,owner=i,time=t,item=k) for a,h,i,t,k in db.execute(
+            select(Edge.action,Profile.handle,Edge.owner,Edge.created,Edge.item)
+            .join(Profile,Profile.owner==Edge.owner).where(Edge.peer==me,
+             Edge.owner!=me,Edge.owner.not_in(hidden),Edge.action.in_(["like","follow","request"]))
+            .order_by(Edge.created.desc()).limit(30))]
+        for item,h in db.execute(select(Item,Profile.handle).join(Profile,Profile.owner==Item.owner)
+            .where(Item.owner!=me,Item.owner.not_in(hidden),or_(
+                and_(Item.kind=="message",Item.peer==me),
+                and_(Item.kind=="reply",Item.parent.in_(select(Item.id).where(Item.owner==me)))))
+            .order_by(Item.id.desc()).limit(30)):
+            events.append(dict(action=item.kind,author=h,owner=item.owner,time=item.created,item=item.parent))
+        return sorted(events,key=lambda e:e["time"],reverse=True)[:30]
+
+    @app.get("/api/social/media/{item_id}")
+    def media(item_id: int, request: Request, user=Depends(current), db: Session=Depends(session)):
+        me=need_profile(db,user)
+        limit(request,"media_reads",120)
+        item=db.get(Item,item_id)
+        if user.role!="admin" or not db.scalar(select(Edge.key).where(
+                Edge.action=="report",Edge.item==item_id)):
+            visible(db,me,item)
+        if not item or (item.kind=="story" and item.created<=now()-86400) or not item.mime or not item.media:
+            unavailable()
+        raw=base64.b64decode(item.media)
+        headers={"Content-Security-Policy":"default-src 'none'; sandbox",
+                 "Cross-Origin-Resource-Policy":"same-origin","Accept-Ranges":"bytes"}
+        requested=request.headers.get("range")
+        if requested and item.mime.startswith("video/"):
+            match=re.fullmatch(r"bytes=(\d{1,10})-(\d{0,10})",requested)
+            if match:
+                start=int(match[1])
+                end=min(int(match[2]) if match[2] else len(raw)-1,len(raw)-1)
+                if start>end:
+                    return Response(status_code=416,headers={"Content-Range":f"bytes */{len(raw)}"})
+                headers["Content-Range"]=f"bytes {start}-{end}/{len(raw)}"
+                return Response(raw[start:end+1],status_code=206,media_type=item.mime,headers=headers)
+        return Response(raw,media_type=item.mime,headers=headers)
+
+    @app.post("/api/social/action")
+    def action(body: Action, request: Request, user=Depends(current), db: Session=Depends(session)):
+        limit(request,"reactions",75)
+        me=need_profile(db,user)
+        a,t=body.action,body.target
+        def put(a,owner,peer,item=None):
+            k=key(a,owner,item or peer)
+            if not db.get(Edge,k):
+                db.add(Edge(key=k,owner=owner,peer=peer,action=a,item=item,created=now()))
+        def drop(a,owner,target):
+            db.execute(delete(Edge).where(Edge.key==key(a,owner,target)))
+        if a in ("follow","unfollow","accept","decline","block","unblock"):
+            other=db.get(Profile,t)
+            if t==me or not other:
+                unavailable()
+            if a=="block":
+                db.execute(delete(Edge).where(Edge.action.in_(["like","save","follow","request"]),
+                    or_(and_(Edge.owner==me,Edge.peer==t),and_(Edge.owner==t,Edge.peer==me))))
+                put("block",me,t)
+            elif a=="unblock":
+                drop("block",me,t)
+            elif denied(db,me,t):
+                unavailable()
+            elif a=="follow":
+                if not connected(db,me,t):
+                    drop("request",me,t)
+                    put("request" if other.private else "follow",me,t)
+            elif a=="unfollow":
+                drop("request",me,t)
+                drop("follow",me,t)
+            elif connected(db,t,me,"request"):
+                drop("request",t,me)
+                if a=="accept":
+                    put("follow",t,me)
+            else:
+                unavailable()
+        else:
+            entry=db.get(Item,t)
+            if not entry:
+                unavailable()
+            if a=="remove":
+                if user.role!="admin" and me!=entry.owner:
+                    raise HTTPException(403)
+                children=select(Item.id).where(Item.parent==t)
+                db.execute(delete(Edge).where(or_(Edge.item==t, Edge.item.in_(children))))
+                db.execute(delete(Item).where(Item.parent==t))
+                db.delete(entry)
+            elif a=="dismiss":
+                if user.role!="admin":
+                    raise HTTPException(403)
+                db.execute(delete(Edge).where(Edge.item==t,Edge.action=="report"))
+            else:
+                if entry.kind=="message":
+                    if a!="report" or entry.peer!=me:
+                        unavailable()
+                elif entry.kind=="reply":
+                    if a!="report" or denied(db,me,entry.owner):
+                        unavailable()
+                    visible(db,me,db.get(Item,entry.parent))
+                else:
+                    visible(db,me,entry)
+                if a in ("unlike","unsave"):
+                    drop(a[2:],me,t)
+                elif entry.kind=="story" and a!="report":
+                    raise HTTPException(422)
+                else:
+                    put(a,me,entry.owner,t)
+        commit(db)
+        return {"ok":True}
