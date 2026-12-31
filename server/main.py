@@ -301,7 +301,8 @@ async def guarded_request(request, call_next):
         ):
             return JSONResponse({"detail": "Invalid origin"}, 403)
         size = request.headers.get("content-length", "0")
-        if not size.isdecimal() or len(size) > 6 or int(size) > 98304:
+        maximum = 524288 if request.url.path == "/api/progress" else 98304
+        if not size.isdecimal() or len(size) > 6 or int(size) > maximum:
             return JSONResponse({"detail": "Request too large"}, 413)
     if (
         start < unavailable_until
@@ -1166,6 +1167,17 @@ def remove(pid: int, user: User = Depends(current), db: Session = Depends(sessio
     db.commit()
     return {}
 
+
+def account_key(user):
+    return hashlib.sha256(f"learning:{user.id}:{user.email}".encode()).hexdigest()
+
+
+if __package__:
+    from .progress import install_progress
+else:
+    from progress import install_progress
+
+install_progress(app, Base, current, session, limit, now, account_key)
 
 if not hosted:
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True))

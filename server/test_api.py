@@ -352,3 +352,26 @@ def test_google_sessions(api, monkeypatch):
     assert api.get("/api/me", headers={"Cookie":previous}).status_code == 401
     assert api.get("/api/me", headers={"Cookie":"myear=" + result.cookies["myear"]}).json()["googleLinked"]
     api.cookies.clear()
+
+
+def test_private_learning_history(api, monkeypatch):
+    old_limit = main.limit
+    monkeypatch.setattr(main,"limit",lambda req,group,n:old_limit(req,"history_"+group,n))
+    first, second = login(api), login(api)
+    assert api.get("/api/progress").status_code == 401
+    account = api.get("/api/progress", headers=first).json()
+    data = dict(lessons=[0,1], signs=["SlORjr0kUM4"], speech={
+        "history":[], "goal":10, "lang":"hi", "active":None})
+    change = dict(owner=account["owner"], version=account["version"], data=data)
+    saved = api.post("/api/progress", headers=first, json=change)
+    assert saved.is_success, saved.text
+    assert api.get("/api/progress", headers=first).json()["data"] == data
+    assert api.post("/api/progress", headers=second, json=change).status_code == 403
+    assert api.get("/api/progress", headers=second).json()["data"]["speech"] is None
+    assert api.post("/api/progress", headers=first, json=change).status_code == 409
+    change["version"] = saved.json()["version"]
+    data["speech"] = None
+    assert api.post("/api/progress", headers=first, json=change).is_success
+    assert api.get("/api/progress", headers=first).json()["data"]["speech"] is None
+    data["audio"] = "disallowed"
+    assert api.post("/api/progress", headers=first, json=change).status_code == 422

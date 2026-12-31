@@ -16,7 +16,8 @@ begin
     'passkeys', coalesce((select jsonb_agg(k) from myear.passkeys k),'[]'),
     'slots', coalesce((select jsonb_agg(s) from myear.slots s),'[]'),
     'visits', coalesce((select jsonb_agg(v) from myear.visits v),'[]'),
-    'posts', coalesce((select jsonb_agg(p) from myear.posts p),'[]')
+    'posts', coalesce((select jsonb_agg(p) from myear.posts p),'[]'),
+    'progress', coalesce((select jsonb_agg(p) from myear.progress p),'[]')
   ) on conflict(day) do nothing;
 end $$;
 revoke execute on function myear_recovery.snapshot() from public;

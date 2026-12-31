@@ -8,7 +8,7 @@ The website is a pilot. Use fictional information to explore care and booking fl
 
 [Launch games](https://my-ear-access.vercel.app/#practice) · [View progress](https://my-ear-access.vercel.app/#progress)
 
-Four Hindi and English exercises cover word order, listening to similar sounds, tapping a syllable rhythm and recording a phrase for self-review. Single-skill and mixed sessions offer 3, 5, 8 or 10 rounds. Saved results support pause, resume, early finish, retries, a daily goal, a seven-day activity chart, streaks, skill trends and JSON export. Skips are separate. Progress is local to the browser profile. No recordings are stored in the history. These games are not diagnostic or therapist-supervised.
+Four Hindi and English exercises cover word order, listening to similar sounds, tapping a syllable rhythm and recording a phrase for self-review. Single-skill and mixed sessions offer 3, 5, 8 or 10 rounds. Saved results support pause, resume, early finish, retries, a daily goal, a seven-day activity chart, streaks, skill trends and JSON export. Skips are separate. Signed-in web sessions, goals, scores and lesson results sync across devices. Guest results stay local until explicitly imported. The app checks for conflicting changes. No recordings are stored in the history. These games are not diagnostic or therapist-supervised.
 
 ## Translate
 
@@ -56,7 +56,7 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 | Camera gestures | Seven MediaPipe shortcuts, editable text and speech | Model startup with simulated camera. The shortcuts are separate from ISL. |
 | Personal signs | Teach a motion, match isolated or repeated signs with pauses, edit and speak the text, animate taught hand movements in phrase order, save up to 20 examples in a passphrase-protected .myear file and reopen it for camera-free replay | Synthetic motion and browser tests cover file export, rejection of a wrong passphrase, replay and matching after import. Unsaved examples clear on close. No full ISL interpretation or signing avatar. |
 | Courses and lectures | [Four in-app lessons](https://my-ear-access.vercel.app/#lessons), 20 ISLRTC clips, bilingual quizzes, saved unique correct answers and reset, external NCERT book directory, local short lessons on implants, care, ISL and interpreters | Browser. Externally hosted lessons depend on publishers. |
-| Games | Lesson quizzes, vocabulary matching, scores, local progress and reset | Browser |
+| Games | Lesson quizzes, vocabulary matching, scores, account or guest progress and reset | Browser |
 | Speech practice | Example pronunciation, short recording and playback for comparison | Simulated microphone. Self-guided practice only. |
 
 ## Care, safety and devices

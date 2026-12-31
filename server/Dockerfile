@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /srv
 COPY requirements.txt .
 RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt pip install --no-cache-dir -r requirements.txt
-COPY main.py telemetry.py pgcache.py prepare.py ./
+COPY main.py progress.py telemetry.py pgcache.py prepare.py ./
 COPY static static
 RUN --mount=type=secret,id=ca_bundle,target=/etc/ssl/certs/ca-certificates.crt python prepare.py
 RUN chmod -R a+rX /srv

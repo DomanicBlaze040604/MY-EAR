@@ -209,6 +209,7 @@ async function auth(after = auth) {
       const m = await api("metrics");
       node("p", m.accounts + " accounts · " + m.bookings + " bookings");
     }
+    button("My progress", () => $("progress").click());
     button("Schedule", schedule);
     if (canUseKeys() && !(demo && me.staff)) {
       button("Add passkey", () => passkey(true));
@@ -220,6 +221,7 @@ async function auth(after = auth) {
       });
     }
     button("Sign out", async () => {
+      if (!(await learning.flush()) && !confirm("Changes are still pending on this device. Sign out anyway?")) return;
       await api("logout", {});
       location.reload();
     });

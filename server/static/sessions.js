@@ -29,11 +29,10 @@
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   }
   function read(){
-    return JSON.parse(localStorage.getItem(key) || "null") || {goal:5,lang:"en",history:[],active:null};
+    return JSON.parse(learning.get(key) || "null") || {goal:5,lang:"en",history:[],active:null};
   }
   function write(state){
-    try { localStorage.setItem(key, JSON.stringify(state)); }
-    catch { throw Error("Progress could not be saved. Check browser storage."); }
+    learning.set(key,state);
   }
   function shuffle(items){
     const a = [...items];
@@ -75,6 +74,8 @@
   }
   function dashboard(){
     panel("My speech progress");
+    learning.label();
+    if (learning.cloud()) button("Import guest results",()=>{if(learning.importGuest())dashboard()});
     const state=read(), {all,byDay,streak}=summary(state);
     const done=byDay.get(day())||0;
     node("strong",done+" / "+state.goal+" rounds today · "+streak+" day streak");
@@ -121,11 +122,13 @@
       a.href=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)],{type:"application/json"}));
       a.download="my-ear-progress-"+day()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
     });
-    button("Clear speech progress",()=>{if(confirm("Erase speech game sessions, goal and history on this browser?")){localStorage.removeItem(key);dashboard()}});
+    button("Clear speech progress",()=>{if(confirm("Erase the speech sessions, goal and history shown here? This also clears synced speech results for a signed-in account.")){learning.set(key,null);dashboard()}});
   }
   function begin(mode,lang,tasks){
     const state=read();
     if(state.active)throw Error("Resume the saved session first.");
+    if (learning.cloud() && state.history.length>=200)
+      throw Error("Account history full. Export and clear speech progress before starting again.");
     state.lang=lang;
     state.active={id:crypto.randomUUID(),mode,lang,tasks,started:day(),results:[]};
     write(state);play();
@@ -134,7 +137,8 @@
     panel("Speech games");
     const state=read();
     node("p",(summary(state).byDay.get(day())||0)+" / "+state.goal+" rounds today. Take breaks whenever you need to.");
-    node("p","Self-guided practice. Progress stays in this browser profile. Anyone sharing the profile may see it. Audio stays in memory until you leave a round.").className="fine";
+    learning.label();
+    node("p","Speech results and goals sync when signed in. Guest results stay in this browser. Audio stays in memory until you leave a round.").className="fine";
     button("My progress",dashboard);
     if(state.active){
       node("h3","Saved session · "+state.active.results.length+" / "+state.active.tasks.length);
@@ -267,7 +271,8 @@
     button("Skip round",()=>record("skip","Skipped"),footer);
     button("Pause session",menu,footer);
   }
-  $("sessions").onclick=safe(()=>launch(menu));$("progress").onclick=safe(()=>launch(dashboard));
-  if(location.hash==="#practice")launch(menu);
-  if(location.hash==="#progress")launch(dashboard);
+  const enterGame = view => safe(async()=>{await learning.open();launch(view)});
+  $("sessions").onclick=enterGame(menu);$("progress").onclick=enterGame(dashboard);
+  if(location.hash==="#practice")$("sessions").click();
+  if(location.hash==="#progress")$("progress").click();
 })();

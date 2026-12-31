@@ -19,15 +19,16 @@ COLUMNS = {
     "slots": "id owner provider service start patient",
     "visits": "slot key interpreter",
     "posts": "id owner kind text created",
+    "progress": "owner version data updated",
 }
 MAX_EMAIL = 16 * 1024 * 1024
 
 
 def validate(payload):
-    if not isinstance(payload, dict) or payload.keys() != COLUMNS.keys():
+    if not isinstance(payload, dict) or set(payload) not in [set(COLUMNS), set(COLUMNS) - {"progress"}]:
         raise ValueError("unexpected snapshot")
     for name, keys in COLUMNS.items():
-        rows = payload[name]
+        rows = payload.get(name, [])
         fields = set(keys.split())
         allowed = [fields, fields | {"google_subject"}] if name == "users" else [fields]
         if not isinstance(rows, list) or any(

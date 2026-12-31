@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
 from restore_drill import restore
 
 fixture = {
+    "progress": [{"owner":8, "version":"fixture", "data":"{}", "updated":10}],
     "users": [{"id": 8, "email": "exercise@example.invalid", "password": "disabled",
                "role": "staff"}],
     "passkeys": [{"id": "demo", "owner": 8, "public_key": "test", "counter": 1}],
@@ -22,6 +23,7 @@ archive = json.dumps({"format": "myear-v1", "taken_at": datetime.now(timezone.ut
                       "payload": fixture})
 with psycopg.connect(host="127.0.0.1", user="postgres", dbname="myear_restore_fixture") as db:
     restore(db, archive)
+    assert db.execute("SELECT owner,version FROM myear.progress").fetchall() == [(8,"fixture")]
     assert db.execute("""
         SELECT u.id, k.id, s.id, v.slot, p.id FROM myear.users u
         JOIN myear.passkeys k ON u.id=k.owner

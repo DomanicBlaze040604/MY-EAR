@@ -68,7 +68,7 @@ In a test of 1,070 isolated recordings, **All topics** showed suggestions on 827
 3. Review the matches. A phrase can have several sign variants. Select a word to view an individual entry, or choose **Play matching signs** to step through the first video for each match, up to 30 matches.
 4. Check every skipped word. Unknown terms are marked. The sequence follows the input word order and does not apply ISL grammar. Use **Next sign**, **Previous sign**, **Replay** and **Close video** inside MY-EAR. If a publisher blocks embedding, try a different word or variant.
 
-**[Basic ISL course](https://my-ear-access.vercel.app/#lessons)** groups 20 dictionary entries into everyday conversation, hospital visits, symptoms, and reading and planning. Choose **Watch** to start a set of five. Use **Try this quiz** to identify the signs in random order. The score shows correct answers this round. Course progress counts distinct signs answered correctly across attempts. The browser stores those video IDs locally until you reset lesson progress or clear site data. MY-EAR created these exercises. The NCERT book directory is a separate external resource.
+**[Basic ISL course](https://my-ear-access.vercel.app/#lessons)** groups 20 dictionary entries into everyday conversation, hospital visits, symptoms, and reading and planning. Choose **Watch** to start a set of five. Use **Try this quiz** to identify the signs in random order. The score shows correct answers this round. Course progress counts distinct signs answered correctly across attempts. The app stores those IDs in account progress when signed in or locally as a guest. MY-EAR created these exercises. The NCERT book directory is a separate external resource.
 
 The embedded videos come from the **Indian Sign Language Research and Training Centre (ISLRTC)**. The extended lookup produced **16,181 normalized search terms** in testing. This includes aliases and variants. Several terms can point to one sign. Video availability, network access and browser playback settings affect the result.
 
@@ -106,7 +106,9 @@ Open [Speech games](https://my-ear-access.vercel.app/#practice) under Practice a
 
 **[My progress](https://my-ear-access.vercel.app/#progress)** shows a seven-day chart, a goal of 3–20 practiced rounds, consecutive practice days and separate skill totals. After ten attempts per skill, compare the last five with the preceding five. The last ten sessions offer retries for missed, skipped or unfinished rounds. Export the full history as JSON or clear speech progress separately from lesson progress.
 
-**Privacy.** Results, built-in prompts, dates and goals are stored in local browser storage. They are shared across users of that browser profile and can disappear if you clear site data. Raw recordings are discarded when the round closes. Use a personal profile. The activities are self-guided practice and do not measure clinical improvement or replace a speech-language professional.
+**Progress and privacy.** Signed-in users save goals, session history, unfinished rounds, scores, lesson completions and ISL quiz results to a private account record. Open **Account → My progress** on another signed-in browser to reload them. Daily charts and streaks are calculated from the saved results. The account limit is 200 speech sessions or 490 KB. Export and clear completed history before reaching the limit.
+
+Guest progress is shared within the browser profile and can disappear if site data is cleared. **Import guest results** copies completed guest sessions and lessons after confirmation. The guest copy remains on the device. If a write fails, the app keeps an account-specific pending draft in browser storage. Reopen progress online to retry. A newer revision from another device blocks stale writes. Download your pending copy before choosing the saved account version. Clearing synced progress affects the signed-in account. Raw recordings are discarded when the round closes. Use a personal profile. The activities are self-guided practice and do not measure clinical improvement or replace a speech-language professional.
 
 ## Video subtitles and local multilingual captions
 
@@ -157,7 +159,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | Sound alerts | Foreground volume meter, adjustable threshold, screen highlight, vibration and optional phone notifications | Measures loudness only. A paired watch may mirror notifications. The separate Wear OS app also measures local audio. |
 | Emergency help | Editable SMS, optional current location and a link to open India's 112 dialler. Flutter can save a trusted contact. | The user confirms sending or dialling. No automatic dispatch. |
 | [Learning](https://my-ear-access.vercel.app/#learn) | ISLRTC video lookup, [four short video lessons](https://my-ear-access.vercel.app/#lessons) with replay and recall quizzes, plus the external NCERT book directory | External materials require internet access. |
-| Lessons and games | Short lessons about cochlear implants, device care, ISL and working with interpreters. Quizzes, word matching, scores and progress reset. | Progress stays in the browser. |
+| Lessons and games | Short lessons about cochlear implants, device care, ISL and working with interpreters. Quizzes, word matching, scores and progress reset. | Signed-in completion syncs. Guest progress stays local. |
 | [Speech practice](https://my-ear-access.vercel.app/#health) | Hear an example, record up to 15 seconds and compare playback | Self-guided practice without clinical scoring. |
 | Health journal | Date and encrypt local notes, lock, remove entries or erase the journal | No cloud sync or passphrase recovery. Use fictional entries in the pilot. |
 | Listening and masking | Left and right headphone tone exercises and timed background noise | Uncalibrated exercises. Keep listening levels comfortable. |
@@ -296,7 +298,8 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 | Sessions and challenges | Temporary store | Hashed session token mapped to account for up to 24 hours or logout. Passkey challenges are single-use and expire after two minutes. |
 | Rooms and calls | Temporary store | Room messages, owner keys and call invitations expire within one hour. Participant presence lasts 15 seconds between refreshes. Signaling queues hold up to 100 messages for 20 seconds. |
 | Journal | Browser local storage | AES-256-GCM encrypted notes. A separate passphrase of at least 12 characters derives the key with PBKDF2. Losing it or clearing site data can make notes unrecoverable. |
-| Other device data | Browser storage or Flutter preferences | Contrast, lesson progress, optional saved location and mobile preferences such as trusted contact and server address. These are separate from the encrypted journal. |
+| `progress` | Application database | Private account history, practice scores, goals, lessons and ISL quiz state. Optimistic revision checks protect concurrent edits. |
+| Other device data | Browser storage or Flutter preferences | Contrast, guest progress, optional saved location and mobile preferences such as trusted contact and server address. These are separate from the encrypted journal. |
 | Exports and media | User device | Downloaded TXT, SRT and appointment files remain until deleted. Personal sign examples clear on close. Any saved .myear file remains on your device. Call media is not saved by the API. |
 
 Daily hosted recovery snapshots can retain older database records for up to seven days. Temporary state and local journal data are excluded. The snapshots share the database's failure risk. See [recovery procedures](ops/README.md).
@@ -450,6 +453,8 @@ Routes are relative to the app origin. Use JSON request bodies and same-origin c
 | `POST /api/auth/{action}` | `register` or `login` with `email` and `password`. Sets the session cookie. |
 | `POST /api/google/start` | Issue a five-minute challenge for login or authenticated linking. |
 | `POST /api/google/verify` | Consume the challenge and validate a signed Google ID token before issuing a session. |
+| `GET /api/progress` | Current account’s learning record, revision and update time. |
+| `POST /api/progress` | Save validated results for the current owner and revision. Stale writes return 409. |
 | `GET /api/me` | Current email, admin, staff and Google link flags. |
 | `POST /api/logout` | Removes the server session and browser cookie. |
 | `POST /api/passkeys/enroll` | Signed-in member requests registration options and a challenge ticket. Shared demo staff cannot enroll. |

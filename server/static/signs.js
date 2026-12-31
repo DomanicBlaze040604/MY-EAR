@@ -115,13 +115,14 @@ modal.addEventListener("close", () => {
 $("videoDictionary").onclick = () => dictionary();
 
 // MY-EAR practice sequences. Publishers retain the original videos.
-function openLessons() {
+async function openLessons() {
+  await learning.open();
   stopAudio();
   if (mic) mic.stop();
   const storageKey = "myear.lessonAnswers.1";
   let mastered = new Set();
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    const saved = JSON.parse(learning.get(storageKey) || "[]");
     if (Array.isArray(saved))
       mastered = new Set(coreSigns.map(s => s[2]).filter(id => saved.includes(id)));
   } catch {}
@@ -132,8 +133,7 @@ function openLessons() {
     ["Reading and planning", [6, 16, 17, 18, 19]],
   ];
   function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify([...mastered])); }
-    catch { inform("Progress is only available until you close this lesson."); }
+    learning.set(storageKey, [...mastered]);
   }
   function menu() {
     show("Basic ISL course");
@@ -142,7 +142,8 @@ function openLessons() {
     progress.max = coreSigns.length;
     progress.value = mastered.size;
     progress.setAttribute("aria-label", "Signs correctly identified");
-    node("p", mastered.size + " of 20 signs identified · progress on this device");
+    node("p", mastered.size + " of 20 signs identified");
+    learning.label();
     for (const [name, indices] of lessons) {
       const list = indices.map(i => coreSigns[i]);
       const count = list.filter(([, , id]) => mastered.has(id)).length;
@@ -220,7 +221,7 @@ if (new URLSearchParams(location.search).get("player") === "1") {
   button("Basic ISL course", openLessons, hub).className = "primary";
   button("Video dictionary", () => dictionary(), hub);
 }
-if (location.hash === "#lessons") openLessons();
+if (location.hash === "#lessons") safe(openLessons)();
 if (location.hash === "#dictionary") dictionary();
 
 function dictionary(initial = "", voiceOnly = false) {

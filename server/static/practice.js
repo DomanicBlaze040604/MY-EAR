@@ -33,10 +33,12 @@ const lessons = [
     0,
   ],
 ];
-$("course").onclick = () => {
+$("course").onclick = safe(async () => {
+  await learning.open();
   show("Lessons and games");
+  learning.label();
   const key = "myear.practice.v1";
-  const completed = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  const completed = new Set(JSON.parse(learning.get(key) || "[]"));
   const state = node("p", ""),
     menu = node("div", ""),
     panel = node("div", "");
@@ -45,7 +47,7 @@ $("course").onclick = () => {
       completed.size +
       " of " +
       lessons.length +
-      " lessons complete on this device";
+      " lessons complete";
     menu.replaceChildren();
     lessons.forEach(([title, text, question, answers, correct], i) => {
       button(
@@ -67,7 +69,7 @@ $("course").onclick = () => {
                 }
                 feedback.textContent = "Correct";
                 completed.add(i);
-                localStorage.setItem(key, JSON.stringify([...completed]));
+                learning.set(key, [...completed]);
                 display();
               },
               panel,
@@ -90,7 +92,7 @@ $("course").onclick = () => {
       "Reset progress",
       () => {
         completed.clear();
-        localStorage.removeItem(key);
+        learning.set(key, []);
         display();
         panel.replaceChildren();
       },
@@ -146,7 +148,7 @@ $("course").onclick = () => {
     next();
   }
   display();
-};
+});
 $("therapy").onclick = () => {
   stopAudio();
   show("Speech practice");

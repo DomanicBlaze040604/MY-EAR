@@ -20,7 +20,10 @@ def restore(db, archive):
         db.execute("CREATE ROLE authenticated NOLOGIN")
         db.execute(Path(__file__).with_name("supabase.sql").read_text())
         db.execute(Path(__file__).with_name("booking.sql").read_text())
+        db.execute(Path(__file__).with_name("progress.sql").read_text())
         for name in COLUMNS:
+            if name not in payload:
+                continue
             table = sql.Identifier("myear", name)
             rows = db.execute(sql.SQL(
                 "INSERT INTO {} SELECT * FROM jsonb_populate_recordset(NULL::{}, %s)"
