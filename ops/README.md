@@ -20,7 +20,7 @@ Each completed API request logs route template, request ID, status and elapsed m
 
 ## Monitoring and recovery
 
-Run `python3 ops/monitor.py` for the same anonymous checks as the six-hour [GitHub workflow](../.github/workflows/monitor.yml). It makes no writes and sends no credentials. The default end-to-end probe threshold is 1,500 ms. Configure GitHub Actions notifications for the intended operators. A failed probe is a signal to investigate network, database and regional health. No automatic rollback runs on a scheduled latency spike.
+Run `python3 ops/monitor.py` for the same anonymous checks as the six-hour [GitHub workflow](../.github/workflows/monitor.yml). It makes no writes and sends no credentials. The default end-to-end probe threshold is 1,500 ms. Configure GitHub Actions notifications for the intended operators. Manual monitor runs and pushes affecting its workflow, probe or WebKit test also check the live site against the checked-out web assets. The [iPhone WebKit smoke test](../tools/iphone-web.cjs) exercises Hindi text and signs with an emulated viewport. [Offline reader verification](../tools/offline-reader.cjs) uses a synthetic camera in Chromium. Run these after the matching web files have been deployed. The scheduled probe remains read-only and lightweight. A failed probe is a signal to investigate network, database and regional health. No automatic rollback runs on a scheduled latency spike.
 
 As owner run [check-snapshots.sql](check-snapshots.sql) in the MY-EAR project. All five columns should be true. This read-only check returns no account data. Verify restores in isolation. Stress and failover testing, independent off-site backup monitoring and disaster-recovery rehearsal are outstanding.
 

@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - ops/monitor.py
+      - tools/iphone-web.cjs
       - .github/workflows/monitor.yml
 permissions:
   contents: read
@@ -21,3 +22,24 @@ jobs:
       - run: python3 ops/monitor.py
         env:
           P95_MS: '1500'
+  public-reader:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BASE: https://my-ear-access.vercel.app/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Check deployed assets and iPhone layout in WebKit
+        run: node tools/iphone-web.cjs
+      - name: Verify real tracker startup and offline reload in Chromium
+        run: |
+          export CHROME=$(node -p 'require("playwright").chromium.executablePath()')
+          node tools/offline-reader.cjs
