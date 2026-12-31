@@ -12,7 +12,7 @@ Production serves https://my-ear-access.vercel.app/ on Vercel Hobby with a Supab
 
 ## Account recovery rollout
 
-On an existing installation apply [account_recovery.sql](account_recovery.sql) once before deploying the recovery API. Runtime receives UPDATE on the password column only in addition to the existing Google subject grant. The new table is private with row-level security. FastAPI enforces account ownership. Recovery digests stay out of hosted snapshots and restored accounts must regenerate their codes. The session format changed to invalidate outstanding logins after a password reset. Older sessions require one fresh sign-in. Use /api/ready to check both the database and session store. An unavailable dependency returns 503. Never include recovery codes in logs or support tickets.
+On an existing installation apply [account_recovery.sql](account_recovery.sql) once before deploying the recovery API. Runtime receives UPDATE on the password column only in addition to the existing Google subject grant. The new table is private with row-level security. FastAPI enforces account ownership. Recovery digests stay out of hosted snapshots and restored accounts must regenerate their codes. The session format changed to invalidate outstanding logins after a password reset. Older sessions require one fresh sign-in. Use /api/ready to check both the database and session store. An unavailable dependency returns 503. The scheduled monitor also checks that signed-out requests to the profile, learning history and social inbox return 401 and cannot be cached. Never include recovery codes in logs or support tickets.
 
 ## Recovery and monitoring
 

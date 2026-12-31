@@ -36,3 +36,24 @@ def test_guard(monkeypatch, scenario):
         assert smoke.call_count == 4
     else:
         rollback.assert_not_called()
+
+
+
+@pytest.mark.parametrize("path,status,payload,ok", [
+    ("/api/ready", 200, b'{"ready": true}', True),
+    ("/api/ready", 503, b'{"detail": "unavailable"}', False),
+    ("/api/ready", 200, b'{"ready": false}', False),
+    ("/api/progress", 401, b'{}', True),
+    ("/api/social/inbox", 200, b'[]', False),
+])
+def test_anonymous_probe(path,status,payload,ok):
+    conn=Mock()
+    response=conn.getresponse.return_value
+    response.status=status
+    response.read.return_value=payload
+    response.getheader.side_effect=lambda key,*args: {"cache-control":"no-store","x-request-id":"ok"}[key]
+    if ok:
+        assert monitor.probe(conn,path)>=0
+    else:
+        with pytest.raises(RuntimeError):
+            monitor.probe(conn,path)

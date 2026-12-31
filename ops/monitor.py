@@ -14,8 +14,10 @@ def probe(conn, path):
     res = conn.getresponse()
     body = res.read()
     ms = (time.monotonic() - start) * 1000
-    if path == "/api/me":
-        valid = res.status == 401  # exercises the shared session store
+    if path in ("/api/me", "/api/progress", "/api/social/inbox"):
+        valid = res.status == 401
+    elif path == "/api/ready":
+        valid = res.status == 200 and json.loads(body) == {"ready": True}
     elif path == "/api/config":
         valid = res.status == 200 and json.loads(body).get("demo") is False
     else:
@@ -30,7 +32,7 @@ def probe(conn, path):
 def smoke():
     conn = HTTPSConnection(HOST, timeout=15)
     try:
-        for path in ("/", "/api/config", "/api/me"):
+        for path in ("/", "/api/config", "/api/ready", "/api/me", "/api/progress", "/api/social/inbox"):
             probe(conn, path)
     finally:
         conn.close()
