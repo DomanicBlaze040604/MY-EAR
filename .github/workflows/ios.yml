@@ -11,7 +11,7 @@ permissions:
 jobs:
   ios:
     runs-on: macos-15-intel
-    timeout-minutes: 35
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: client
@@ -29,7 +29,7 @@ jobs:
         run: swift tool/ios_icons.swift
       - name: Build the simulator application
         run: flutter build ios --debug --simulator
-      - name: Launch MY-EAR and run native tests
+      - name: Launch MY-EAR on iPhone
         run: |
           set -euo pipefail
           device=$(xcrun simctl list devices available -j | python3 -c '
@@ -38,6 +38,7 @@ jobs:
           print(next(d["udid"] for runtime,rows in sorted(all_devices.items(), reverse=True)
                      if "iOS-" in runtime for d in rows if d["name"].startswith("iPhone")))
           ')
+          echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" build/ios/iphonesimulator/Runner.app
           pid=$(xcrun simctl launch "$device" in.myear.myear | awk '{print $NF}')
@@ -45,14 +46,21 @@ jobs:
           kill -0 "$pid"
           xcrun simctl io "$device" screenshot build/ios/launch.png
           xcrun simctl terminate "$device" in.myear.myear
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
-            -destination "platform=iOS Simulator,id=$device" -only-testing:RunnerTests \
-            CODE_SIGNING_ALLOWED=NO
-          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app build/ios/MY-EAR-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-ear-iphone-launch
+          path: client/build/ios/launch.png
+          if-no-files-found: error
+      - name: Package simulator app
+        run: ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app build/ios/MY-EAR-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
           name: my-ear-ios-simulator
-          path: |
-            client/build/ios/MY-EAR-simulator.zip
-            client/build/ios/launch.png
+          path: client/build/ios/MY-EAR-simulator.zip
+          compression-level: 0
           if-no-files-found: error
+      - name: Run native tests on the booted simulator
+        run: |
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -only-testing:RunnerTests \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO

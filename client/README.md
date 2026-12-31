@@ -35,4 +35,4 @@ swift tool/ios_icons.swift
 flutter build ios --debug --simulator
 ```
 
-The [iPhone workflow](../.github/workflows/ios.yml) generates the icon catalog from the MY-EAR mark, builds the debug application, launches it on an iPhone simulator and runs native tests for the embedded player. Successful runs attach the simulator application and a launch screenshot. Distribution to physical devices needs Apple signing and device checks.
+The [iPhone workflow](../.github/workflows/ios.yml) generates the icon catalog from the MY-EAR mark, builds the debug application, launches it on an iPhone simulator and runs native tests for the embedded player. The workflow uploads the launch screenshot as `my-ear-iphone-launch` and the zipped app as `my-ear-ios-simulator` before running native tests. The ZIP runs in Xcode’s simulator on a compatible Mac. Distribution to physical devices needs Apple signing and device checks.
