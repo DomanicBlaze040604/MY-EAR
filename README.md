@@ -10,6 +10,8 @@
 
 **First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 31 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
 
+**On iPhone**, open [MY-EAR](https://my-ear-access.vercel.app/) in Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if prompted and tap **Add**. Launch from the new icon and open **Translate → Read whole ISL signs**. Start the camera once while online and grant permission. The installed web app may have separate browser storage and permissions. This route works independently of native app signing and App Store review.
+
 **Everyday resources** links to the official National Career Service, UDID and myScheme sites. The emergency row opens the 112 dialler for confirmation. Mitra moves into the footer to keep that action clear on narrow screens.
 
 Start a shared caption room, type a reply to speak aloud, fingerspell a message or look up Indian Sign Language (ISL) videos. These tools work without an account. Sign in for appointments and the community board. **There are no payments, subscriptions or paid tiers.**
@@ -176,7 +178,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | Indian Sign Language | Character suggestions, isolated word recognition, personal motion matching and dictionary video lookup are separate tools. No continuous ISL interpretation or signing avatar. |
 | Interface | Primarily English, with Hindi input, captions, examples and phrase choices. Full interface localization remains open. |
 
-**Offline use.** After a successful first load, the [service worker](server/static/sw.js) caches the page, scripts, styles, illustrations and local Hindi dictionary. Try opening phrase cards after disconnecting. Rooms, sign-in, visits, the board and external videos need connectivity. Camera model files, the full ISLRTC index and remote speech services are outside the offline guarantee.
+**Offline use.** After a successful first load, the [service worker](server/static/sw.js) caches the page, scripts, styles, illustrations and local Hindi dictionary. Try opening phrase cards after disconnecting. Rooms, sign-in, visits, the board and external videos need connectivity. After the service worker takes control, starting the camera online caches the public MediaPipe runtime and model on demand. Open each reader once while connected to prepare it. The offline check loads the real tracker in Chromium with a synthetic camera, disconnects the network and repeats capture after reload. Storage pressure, a model update or browser restrictions can require reconnecting. Video frames, signed drafts and API responses stay out of this cache. The extended ISLRTC index and remote speech services need network access.
 
 ## Architecture
 
@@ -518,6 +520,7 @@ done
 | Evidence | Scope |
 | --- | --- |
 | [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
+| [Offline camera](tools/offline-reader.cjs) | Home Screen metadata, real MediaPipe startup, synthetic camera, asset cache checks and disconnected reload |
 | [Isolated ISL words](tools/words.cjs) | Model vocabulary, topics, capture, no-hand rejection, draft review and dictionary download. Optional held-out clips exercise predictions and Hindi output. |
 | [Translation](tools/translate.cjs) and [motion](tools/signs.cjs) | Character suggestions, simulated dictation and voice requests, video selection, course progress, continuous matching and hand animation using synthetic landmarks |
 | [Browser flows](tools/browser.cjs) | Two viewport sizes, QR, captions, glossary corrections, classroom mode, exports, postings, booking and offline reload |

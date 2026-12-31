@@ -97,7 +97,7 @@ async function fingerspell(wordMode = false, draft = "") {
   show(wordMode ? "Read whole ISL signs" : "Sign to text and voice");
   node(
     "p",
-    wordMode ? "Experimental · 262 signs. Choose a topic and check the supported signs. Start the camera, then tap Read one sign. Sign once during the countdown. Repeat to build a message. Suggestions often miss the right word." :
+    wordMode ? "Experimental · 262 signs. Pick a topic, start the camera and tap Read one sign. Sign once during the countdown. Check each suggestion carefully." :
     "Experimental ISL fingerspelling. Hold a letter or digit still, keeping both hands visible. Add each suggestion to build a message. This reads individual hand shapes and can miss movement or confuse similar signs.",
   );
   node(
@@ -289,7 +289,9 @@ async function fingerspell(wordMode = false, draft = "") {
       start.textContent = "Stop camera";
       start.disabled = false;
       if (wordMode) {
+        vocabulary.open = false;
         capture.disabled = false;
+        video.scrollIntoView({block:"start"});
         status.textContent = "Camera ready. Tap Read one sign.";
       }
       interval = setInterval(() => {

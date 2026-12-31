@@ -22,6 +22,8 @@ Four Hindi and English exercises cover word order, listening to similar sounds, 
 
 On 4,825 held-out coordinates the fingerspelling reader returned 3,835 correct suggestions, 320 incorrect suggestions and 670 rejections. These numbers describe one dataset, without an independent signer or physical camera study. [Source and evaluation method](SOURCES.md). The browser test in `tools/translate.cjs` checks the conversion flow with coordinate, dictation and voice fixtures. It verifies playlist construction without streaming the videos.
 
+On iPhone, open the live site in Safari and choose **Share → Add to Home Screen**. Start the camera online in the installed web app to load its tracking files. Offline camera restart was exercised in Chromium with synthetic input. Safari on a physical phone still needs device testing.
+
 ## Local captioning
 
 [Video subtitles](https://my-ear-access.vercel.app/#subtitles) supports browser-decodable files up to 120 MB and ten minutes. The local Whisper worker creates editable timed lines, with in-app playback, timestamp seeking, SRT and WebVTT. Two-channel mode labels speakers in recordings that already have isolated left and right tracks. Room users can select local Hindi and English detection for microphone or tab input. It chooses a dominant language per window. Mixed-language accuracy and performance on slower phones need evaluation.

@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "MY-EAR",
+  "short_name": "MY-EAR",
+  "description": "English and Hindi captions, spoken replies and Indian Sign Language tools.",
+  "lang": "en-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf9f5",
+  "theme_color": "#faf9f5",
+  "icons": [
+    {"src": "/my-ear.svg", "type": "image/svg+xml", "sizes": "any"},
+    {"src": "/my-ear.png", "type": "image/png", "sizes": "1254x1254"}
+  ],
+  "shortcuts": [
+    {"name": "Read ISL signs", "url": "/#isl"},
+    {"name": "Translate", "url": "/#translate"},
+    {"name": "Speech games", "url": "/#practice"}
+  ]
+}
