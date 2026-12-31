@@ -22,6 +22,7 @@ def restore(db, archive):
         db.execute(Path(__file__).with_name("booking.sql").read_text())
         db.execute(Path(__file__).with_name("progress.sql").read_text())
         db.execute(Path(__file__).with_name("social.sql").read_text())
+        db.execute(Path(__file__).with_name("account_recovery.sql").read_text())
         for name in COLUMNS:
             if name not in payload:
                 continue

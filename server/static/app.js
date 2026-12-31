@@ -196,6 +196,54 @@ async function schedule(refreshOnly = false, after = null) {
     });
   }
 }
+function recoveryForm(reset, after) {
+  show(reset ? "Recover account" : "Create recovery code");
+  const field = (label, type, fill) => {
+    const el = node("input", "", node("label",label));
+    el.type = type;
+    el.autocomplete = fill;
+    el.required = true;
+    return el;
+  };
+  node("p",reset
+    ? "Enter the code you saved earlier. Resetting signs out all devices and revokes passkeys. Your linked Google account stays connected."
+    : "A new code replaces your previous one. Save it in a private password manager. Anyone with your email and code can reset your password.");
+  const email = reset && field("Account email","email","email");
+  const code = reset && field("Saved recovery code","password","off");
+  const password = field(reset ? "New password" : "Current password","password",reset ? "new-password" : "current-password");
+  password.minLength=10;
+  password.maxLength=128;
+  const submit = button(reset ? "Reset password" : "Generate code", async()=>{
+    if (password.value.trim().length < 10) throw Error("Use at least 10 characters.");
+    if (reset && (!email.reportValidity() || !code.reportValidity())) return;
+    submit.disabled = true;
+    try {
+      if (reset) {
+        await api("recovery/reset",{email:email.value,code:code.value,password:password.value});
+        signedIn = false;
+        await auth(after);
+        inform("Password updated. Sign in and save a new recovery code.");
+      } else {
+        const result = await api("recovery/issue",{password:password.value});
+        if (!modal.open || !submit.isConnected) return;
+        show("Save your recovery code");
+        node("p","Use once before " + new Date(result.expires*1000).toLocaleDateString() + ". You cannot view this code again.");
+        const value = field("Recovery code","text","off");
+        value.readOnly = true;
+        value.value = result.code;
+        value.spellcheck = false;
+        const clear = () => {value.value = ""; value.remove()};
+        modal.addEventListener("close",clear,{once:true});
+        button("I saved my code",()=>{clear();return auth()});
+      }
+    } finally {
+      password.value = "";
+      if(code)code.value = "";
+      submit.disabled = false;
+    }
+  });
+  button("Cancel",()=>auth(after));
+}
 async function auth(after = auth) {
   await config;
   if (signedIn) {
@@ -211,6 +259,7 @@ async function auth(after = auth) {
     }
     button("My progress", () => $("progress").click());
     button("Schedule", schedule);
+    if (!(demo && me.staff)) button("Create recovery code",()=>recoveryForm(false,after));
     if (canUseKeys() && !(demo && me.staff)) {
       button("Add passkey", () => passkey(true));
       button("Revoke all passkeys", async () => {
@@ -248,6 +297,7 @@ async function auth(after = auth) {
     });
   const login = button("Sign in", () => submit("login"));
   const register = button("Create account", () => submit("register"));
+  button("Use recovery code",()=>recoveryForm(true,after));
   async function submit(action) {
     if (login.disabled) return;
     if (!email.value.trim() || !email.reportValidity() || pw.value.length < 10)

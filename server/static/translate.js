@@ -92,12 +92,37 @@ function autoSpeller() {
   };
 }
 
+// One segment per deliberate hand-lowering pause. Keep memory bounded on slow phones.
+function signSegments() {
+  let clip = [], last = 0, start = 0, waiting = false;
+  return (hands, t, finish = false) => {
+    if (waiting) {
+      if (hands.length) last=t;
+      else if (t-last >= 550) waiting=false;
+      return;
+    }
+    if (hands.length) {
+      if (!clip.length) start=t;
+      last=t;
+      if (clip.length<100) clip.push(hands);
+    }
+    if (!clip.length) return;
+    const long = t-start >= 4500 || clip.length>=100;
+    if (!finish && !long && t-last<550) return;
+    const result=clip;
+    clip=[];
+    waiting=long && !finish;
+    if (result.length<6 || last-start<280) return;
+    return {frames:result,long};
+  };
+}
+
 async function fingerspell(wordMode = false, draft = "") {
   stopAudio();
   show(wordMode ? "Read whole ISL signs" : "Sign to text and voice");
   node(
     "p",
-    wordMode ? "Experimental · 262 signs. Pick a topic, start the camera and tap Read one sign. Sign once during the countdown. Check each suggestion carefully." :
+    wordMode ? "Experimental · 262 signs. Read one sign or build a sequence. For a sequence, lower both hands out of view between signs. Review each word. This cannot translate continuous ISL grammar." :
     "Experimental ISL fingerspelling. Hold a letter or digit still, keeping both hands visible. Add each suggestion to build a message. This reads individual hand shapes and can miss movement or confuse similar signs.",
   );
   node(
@@ -186,7 +211,68 @@ async function fingerspell(wordMode = false, draft = "") {
       if (active) status.textContent = "Could not load the word reader. Reopen when online.";
     });
   }
+  let scanning=false, segment, results=[];
+  const review=node("div","");
+  review.className="sequenceReview";
+  function reviewWords(){
+    review.replaceChildren();
+    if (!results.length) return;
+    node("h3","Review signs · "+results.length,review);
+    node("p","Choose a suggestion, type a correction or leave a box empty to skip. Check the word order before adding.",review);
+    const values=results.map((row,i)=>{
+      const line=node("div","",review);
+      const field=node("input","",node("label","Sign "+(i+1),line));
+      field.placeholder=row.length?"Choose or type":"No clear match · type or skip";
+      field.maxLength=80;
+      for (const option of row)
+        button(displayWord(option.label),()=>{field.value=displayWord(option.label)},line);
+      return field;
+    });
+    button("Add reviewed signs",()=>{
+      const words=values.map(f=>f.value.trim()).filter(Boolean);
+      if (!words.length) throw Error("Choose or type at least one word.");
+      const next=[out.value.trim(),...words].filter(Boolean).join(" ");
+      if (next.length>out.maxLength) throw Error("Message full. Edit it first.");
+      out.value=next;
+      clearReview();
+      out.focus();
+    },review).className="primary";
+    button("Discard sequence",clearReview,review);
+    capture.disabled=sequence.disabled=topic.disabled=outputLanguage.disabled=true;
+  }
+  function clearReview(){
+    results=[];
+    review.replaceChildren();
+    capture.disabled=sequence.disabled=!tracker;
+    outputLanguage.disabled=false;
+    topic.disabled=!model;
+    status.textContent=tracker?"Ready for the next sign.":"Camera off";
+  }
+  function readSegment(hands,t,finish=false){
+    const clip=segment(hands,t,finish);
+    if (clip) {
+      const matches=clip.long?[]:rankWords(clip.frames,model)
+        .filter(r=>!topic.value || model.topics[r.label]===topic.value);
+      results.push(matches.length && matches[0].score >= (topic.value ? .10 : .50) ? matches.slice(0,3) : []);
+      status.textContent=results.length+" of 10 captured. Lower your hands, then sign again.";
+    }
+    if (finish || results.length>=10){
+      scanning=false;
+      segment=null;
+      sequence.textContent="Start sign sequence";
+      capture.disabled=sequence.disabled=topic.disabled=outputLanguage.disabled=false;
+      status.textContent=results.length?"Capture paused for review.":"No signs captured. Try a slower movement.";
+      reviewWords();
+    }
+  }
   function resetWord() {
+    scanning=false;
+    segment=null;
+    results=[];
+    review.replaceChildren();
+    sequence.textContent="Start sign sequence";
+    sequence.disabled=true;
+    outputLanguage.disabled=false;
     sampling = false;
     frames = [];
     choices.replaceChildren();
@@ -290,14 +376,14 @@ async function fingerspell(wordMode = false, draft = "") {
       start.disabled = false;
       if (wordMode) {
         vocabulary.open = false;
-        capture.disabled = false;
+        sequence.disabled = capture.disabled = false;
         video.scrollIntoView({block:"start"});
         status.textContent = "Camera ready. Tap Read one sign.";
       }
       interval = setInterval(() => {
         if (video.readyState < 2) return;
         const now = performance.now();
-        if (wordMode && (!sampling || now < readyAt)) return;
+        if (wordMode && !scanning && (!sampling || now < readyAt)) return;
         let landmarks;
         try {
           landmarks = tracker.recognizeForVideo(video, now).landmarks;
@@ -307,12 +393,13 @@ async function fingerspell(wordMode = false, draft = "") {
           return;
         }
         if (wordMode) {
+          if (scanning) return readSegment(landmarks,now);
           frames.push(landmarks);
           const remaining = until-now;
           const countdown = "Sign now · " + Math.max(1,Math.ceil(remaining/1000));
           if (status.textContent !== countdown) status.textContent = countdown;
           if (remaining <= 0) {
-            sampling = capture.disabled = topic.disabled = false;
+            sampling = capture.disabled = topic.disabled = sequence.disabled = false;
             suggest();
           }
           return;
@@ -356,12 +443,25 @@ async function fingerspell(wordMode = false, draft = "") {
     frames = [];
     readyAt = performance.now() + 900;
     until = readyAt + 2500;
-    sampling = capture.disabled = topic.disabled = true;
+    sampling = capture.disabled = topic.disabled = sequence.disabled = true;
     status.textContent = "Get ready…";
   });
   capture.className = "primary";
   capture.hidden = !wordMode;
   capture.disabled = true;
+  const sequence=button("Start sign sequence",()=>{
+    if (scanning) return readSegment([],performance.now(),true);
+    if (!tracker || !model || sampling || results.length) return;
+    frames=[];
+    choices.replaceChildren();
+    segment=signSegments();
+    scanning=true;
+    capture.disabled=topic.disabled=outputLanguage.disabled=true;
+    sequence.textContent="Finish and review";
+    status.textContent="Sign now. Lower both hands out of view for one second between words. Up to 10 signs.";
+  });
+  sequence.hidden=!wordMode;
+  sequence.disabled=true;
   const add = button("Add character", () => {
     if (letter) out.value = (out.value + letter).slice(0, 500);
   });
@@ -392,7 +492,7 @@ async function fingerspell(wordMode = false, draft = "") {
       modal.close();
     });
 }
-if (typeof module !== "undefined") module.exports = { fingerLetter, autoSpeller };
+if (typeof module !== "undefined") module.exports = { fingerLetter, autoSpeller, signSegments };
 else {
   $("translate").onclick = safe(translator);
   $("spell").onclick = safe(() => fingerspell());

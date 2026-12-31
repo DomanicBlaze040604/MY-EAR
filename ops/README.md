@@ -4,11 +4,15 @@ Production serves https://my-ear-access.vercel.app/ on Vercel Hobby with a Supab
 
 ## Reproduce
 
-1. For a fresh project, apply [supabase.sql](supabase.sql), [expire.sql](expire.sql), [booking.sql](booking.sql), [progress.sql](progress.sql), [social.sql](social.sql), [request_expiry.sql](request_expiry.sql) and [recovery.sql](recovery.sql) as owner. Set a random password for myear_runtime and grant LOGIN separately using a secure admin session. Do not commit credentials.
+1. For a fresh project, apply [supabase.sql](supabase.sql), [account_recovery.sql](account_recovery.sql), [expire.sql](expire.sql), [booking.sql](booking.sql), [progress.sql](progress.sql), [social.sql](social.sql), [request_expiry.sql](request_expiry.sql) and [recovery.sql](recovery.sql) as owner. Set a random password for myear_runtime and grant LOGIN separately using a secure admin session. Do not commit credentials.
 2. Put the shared transaction pooler URI for that role in the sensitive production variable DATABASE_URL. Use postgresql+psycopg, the project-specific pooler hostname, port 6543 and sslmode=require. Vercel sets VERCEL_PROJECT_PRODUCTION_URL. For a custom domain set PUBLIC_URL to its HTTPS origin with trailing slash.
 3. Deploy api/index.py, server/main.py, server/pgcache.py, server/prepare.py, server/static excluding generated vendor/dist, root requirements.txt, .python-version and vercel.json. The build downloads and checks pinned browser components. Use identical files for redeploys. The project was deployed by upload. Branch pushes do not publish automatically.
 4. Check /api/config for demo false, create and close a disposable room and verify permission denial on private endpoints. Set BASE to the trailing-slash URL, LIVE=1 and CHROME to Playwright Chromium. Run node tools/browser.cjs and node tools/translate.cjs. Never run demo account tests on the public service.
 5. To roll back, promote a previously verified deployment in Vercel. Retain compatible additive database migrations. Recheck the smoke tests. The public instance uses PostgreSQL for expiring state to avoid a paid Redis service. The Compose stack uses Redis. Both support several API processes sharing a state store. The separate WEBRTC_ICE_SERVERS and CALL_ICE_SERVERS settings accept ICE server arrays. No TURN service is provisioned. Never expose permanent relay secrets.
+
+## Account recovery rollout
+
+On an existing installation apply [account_recovery.sql](account_recovery.sql) once before deploying the recovery API. Runtime receives UPDATE on the password column only in addition to the existing Google subject grant. The new table is private with row-level security. FastAPI enforces account ownership. Recovery digests stay out of hosted snapshots and restored accounts must regenerate their codes. The session format changed to invalidate outstanding logins after a password reset. Older sessions require one fresh sign-in. Use /api/ready to check both the database and session store. An unavailable dependency returns 503. Never include recovery codes in logs or support tickets.
 
 ## Recovery and monitoring
 

@@ -1,6 +1,7 @@
 """Opt-in community profiles. Authorization stays on the API, including media reads."""
 import base64
 import binascii
+import json
 import re
 from io import BytesIO
 from typing import Literal
@@ -22,16 +23,22 @@ class ProfileForm(Form):
     private: bool = True
 
 
+class CaptionEdit(Form):
+    target: int = Field(gt=0, le=2147483647)
+    body: str = Field(min_length=1, max_length=1000)
+
+
 class Publication(Form):
     kind: Literal["post", "story", "clip", "message", "reply"]
     body: str = Field(min_length=1, max_length=1000)
     peer: int | None = Field(default=None, gt=0, le=2147483647)
     parent: int | None = Field(default=None, gt=0, le=2147483647)
     media: str = Field(default="", max_length=2100000)
+    photos: list[str] = Field(default_factory=list, max_length=5)
 
 
 class Action(Form):
-    action: Literal["follow","unfollow","accept","decline","block","unblock",
+    action: Literal["follow","unfollow","remove_follower","accept","decline","block","unblock",
                     "like","unlike","save","unsave","report","dismiss","remove"]
     target: int = Field(gt=0, le=2147483647)
 
@@ -205,9 +212,18 @@ def install_social(app, Base, current, session, limit, now):
             parent=visible(db,me,db.get(Item,body.parent))
             if parent.kind=="story":
                 raise HTTPException(422, "Stories do not support replies.")
-        mime,data=media_input(body.media,body.kind)
-        if data:
+        if body.photos or body.media:
             limit(request,"social_upload",6)
+        if body.photos:
+            if (body.media or body.kind != "post" or len(body.photos)<2
+                    or sum(map(len,body.photos)) > 2000200
+                    or not all(photo.startswith("data:image/") for photo in body.photos)):
+                raise HTTPException(422, "Choose 2–5 photos up to 1.5 MB combined.")
+            photos = [media_input(photo, "post")[1] for photo in body.photos]
+            mime, data = "album/"+str(len(photos)), json.dumps(photos)
+        else:
+            mime,data=media_input(body.media,body.kind)
+        if data:
             if db.bind.dialect.name=="postgresql":
                 db.execute(text("select pg_advisory_xact_lock(1378319)"))
             size=func.coalesce(func.sum(func.length(Item.media)),0)
@@ -219,6 +235,33 @@ def install_social(app, Base, current, session, limit, now):
         db.add(entry)
         commit(db)
         return {"id":entry.id}
+
+    @app.post("/api/social/edit")
+    def edit_caption(body: CaptionEdit, request: Request, user=Depends(current), db: Session=Depends(session)):
+        me=need_profile(db,user)
+        limit(request,"edits",15)
+        item=db.get(Item,body.target,with_for_update=True)
+        if not item or item.owner != me or item.kind not in ("post","clip"):
+            unavailable()
+        if db.scalar(select(Edge.key).where(Edge.item==item.id,Edge.action=="report")):
+            raise HTTPException(409,"This item is under review.")
+        item.body=body.body
+        commit(db)
+        return {"ok":True}
+
+    @app.get("/api/social/inbox")
+    def inbox(before: int=Query(2147483647,gt=0,le=2147483647),
+              user=Depends(current),db: Session=Depends(session)):
+        from sqlalchemy import case
+        me=need_profile(db,user)
+        other=case((Item.owner==me,Item.peer),else_=Item.owner)
+        latest=select(func.max(Item.id)).where(Item.kind=="message",
+            or_(Item.peer==me,Item.owner==me)).group_by(other)
+        rows=db.execute(select(Item,Profile.handle).join(Profile,Profile.owner==other)
+            .where(Item.id.in_(latest),Item.id<before,Profile.owner.not_in(exclusions(me)))
+            .order_by(Item.id.desc()).limit(20))
+        return [dict(id=i.id,peer=i.peer if i.owner==me else i.owner,handle=h,
+                     sent=i.owner==me,created=i.created,preview=i.body[:90]) for i,h in rows]
 
     @app.get("/api/social/feed")
     def feed(view: Literal["discover","following","stories","clips","profile","saved","comments","chat","reports","post"]="discover",
@@ -269,6 +312,7 @@ def install_social(app, Base, current, session, limit, now):
             Item.parent.in_(ids),Item.owner.not_in(hidden)).group_by(Item.parent)).all())
         flags=set(db.execute(select(Edge.item,Edge.action).where(Edge.owner==me,Edge.item.in_(ids))).all())
         return [dict(id=i.id,kind=i.kind,body=i.body,handle=handle,owner=i.owner,
+                     photoCount=int(i.mime.split("/")[1]) if i.mime and i.mime.startswith("album/") else 0,
                      created=i.created,media=i.mime,likes=likes.get(i.id,0),comments=counts.get(i.id,0),
                      liked=(i.id,"like") in flags,saved=(i.id,"save") in flags,
                      canDelete=i.owner==me or user.role=="admin")
@@ -292,7 +336,7 @@ def install_social(app, Base, current, session, limit, now):
         return sorted(events,key=lambda e:e["time"],reverse=True)[:30]
 
     @app.get("/api/social/media/{item_id}")
-    def media(item_id: int, request: Request, user=Depends(current), db: Session=Depends(session)):
+    def media(item_id: int, request: Request, index: int=Query(0,ge=0,le=4), user=Depends(current), db: Session=Depends(session)):
         me=need_profile(db,user)
         limit(request,"media_reads",120)
         item=db.get(Item,item_id)
@@ -301,7 +345,17 @@ def install_social(app, Base, current, session, limit, now):
             visible(db,me,item)
         if not item or (item.kind=="story" and item.created<=now()-86400) or not item.mime or not item.media:
             unavailable()
-        raw=base64.b64decode(item.media)
+        mime=item.mime
+        if mime.startswith("album/"):
+            images=json.loads(item.media)
+            if index>=len(images):
+                unavailable()
+            raw=base64.b64decode(images[index])
+            mime="image/webp"
+        elif index:
+            unavailable()
+        else:
+            raw=base64.b64decode(item.media)
         headers={"Content-Security-Policy":"default-src 'none'; sandbox",
                  "Cross-Origin-Resource-Policy":"same-origin","Accept-Ranges":"bytes"}
         requested=request.headers.get("range")
@@ -313,8 +367,8 @@ def install_social(app, Base, current, session, limit, now):
                 if start>end:
                     return Response(status_code=416,headers={"Content-Range":f"bytes */{len(raw)}"})
                 headers["Content-Range"]=f"bytes {start}-{end}/{len(raw)}"
-                return Response(raw[start:end+1],status_code=206,media_type=item.mime,headers=headers)
-        return Response(raw,media_type=item.mime,headers=headers)
+                return Response(raw[start:end+1],status_code=206,media_type=mime,headers=headers)
+        return Response(raw,media_type=mime,headers=headers)
 
     @app.post("/api/social/action")
     def action(body: Action, request: Request, user=Depends(current), db: Session=Depends(session)):
@@ -327,7 +381,7 @@ def install_social(app, Base, current, session, limit, now):
                 db.add(Edge(key=k,owner=owner,peer=peer,action=a,item=item,created=now()))
         def drop(a,owner,target):
             db.execute(delete(Edge).where(Edge.key==key(a,owner,target)))
-        if a in ("follow","unfollow","accept","decline","block","unblock"):
+        if a in ("follow","unfollow","remove_follower","accept","decline","block","unblock"):
             other=db.get(Profile,t)
             if t==me or not other:
                 unavailable()
@@ -343,6 +397,9 @@ def install_social(app, Base, current, session, limit, now):
                 if not connected(db,me,t):
                     drop("request",me,t)
                     put("request" if other.private else "follow",me,t)
+            elif a=="remove_follower":
+                drop("follow",t,me)
+                drop("request",t,me)
             elif a=="unfollow":
                 drop("request",me,t)
                 drop("follow",me,t)

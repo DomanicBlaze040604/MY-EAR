@@ -773,3 +773,14 @@ body.project #pageEnd,body.lessonPlayer #pageEnd[hidden] {display:none}
   object-fit:contain;
   border-radius:.8rem;
 }
+
+#body .sequenceReview:not(:empty) {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+#body .sequenceReview label { display:block; font-weight:700 }
+#body .sequenceReview input { width:100%; margin-block:.4rem }
+#body .sequenceReview button { min-height:44px; margin: .2rem }
+#body .sequenceReview > div { margin-bottom:1rem }

@@ -108,6 +108,13 @@ class User(Base):
     google_subject = Column(String(64), nullable=True, unique=True)
 
 
+class RecoveryCode(Base):
+    __tablename__ = "recovery_codes"
+    owner = Column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    digest = Column(String(64), nullable=False)
+    expires = Column(Integer, nullable=False)
+
+
 class Passkey(Base):
     __tablename__ = "passkeys"
     id = Column(String, primary_key=True)
@@ -395,7 +402,7 @@ def auth(
 
 def issue_session(user, response):
     token = secrets.token_urlsafe(32)
-    cache.setex(token_key(token), 86400, user.id)
+    cache.setex(token_key(token), 86400, session_identity(user))
     response.set_cookie(
         "myear",
         token,
@@ -407,12 +414,83 @@ def issue_session(user, response):
     return {"signedIn": True}
 
 
+def session_identity(user):
+    # Rotating the Argon2 password hash invalidates every prior session.
+    version = hashlib.sha256(user.password.encode()).hexdigest()
+    return f"{user.id}:{version}"
+
+
+def signed_user(request, db):
+    token = request.cookies.get("myear")
+    if not token:
+        return None
+    value = cache.get(token_key(token))
+    if not value:
+        return None
+    uid, sep, _ = value.partition(":")
+    if not sep or not uid.isdecimal():
+        return None
+    user = db.get(User, int(uid))
+    return user if user and secrets.compare_digest(value, session_identity(user)) else None
+
+
 def current(request: Request, db: Session = Depends(session)):
-    uid = cache.get(token_key(request.cookies.get("myear", "")))
-    user = db.get(User, int(uid)) if uid else None
+    user = signed_user(request, db)
     if not user:
         raise HTTPException(401, "Sign in again")
     return user
+
+
+class Reauthenticate(Input):
+    password: str = Field(min_length=10, max_length=128)
+
+
+class Recover(Credentials):
+    code: str = Field(pattern=r"^[A-Za-z0-9_-]{32}$")
+
+
+@app.post("/api/recovery/issue")
+def issue_recovery(body: Reauthenticate, request: Request, user=Depends(current),
+                   db: Session = Depends(session)):
+    limit(request, "recovery_issue", 5)
+    if demo and staff(user):
+        raise HTTPException(403, "Use your own account.")
+    try:
+        passwords.verify(user.password, body.password)
+    except VerifyMismatchError:
+        raise HTTPException(403, "Check your current password.") from None
+    locked = db.scalar(select(User.id).where(User.id == user.id, User.password == user.password)
+                       .with_for_update())
+    if locked is None:
+        raise HTTPException(409, "Account changed. Sign in again.")
+    code = secrets.token_urlsafe(24)
+    expires = now() + 365 * 86400
+    db.merge(RecoveryCode(owner=user.id, digest=hashlib.sha256(code.encode()).hexdigest(),
+                          expires=expires))
+    db.commit()
+    return {"code": code, "expires": expires}
+
+
+@app.post("/api/recovery/reset")
+def reset_password(body: Recover, request: Request, response: Response,
+                   db: Session = Depends(session)):
+    limit(request, "recovery_reset", 6)
+    digest = hashlib.sha256(body.code.encode()).hexdigest()
+    user = db.scalar(select(User).where(User.email == body.email.lower()).with_for_update())
+    error = HTTPException(400, "Invalid or expired recovery code.")
+    if not user or (demo and staff(user)):
+        raise error
+    consumed = db.query(RecoveryCode).filter(
+        RecoveryCode.owner == user.id, RecoveryCode.digest == digest,
+        RecoveryCode.expires > now()
+    ).delete(synchronize_session=False)
+    if consumed != 1:
+        raise error
+    user.password = passwords.hash(body.password)
+    db.query(Passkey).filter_by(owner=user.id).delete()
+    db.commit()
+    response.delete_cookie("myear")
+    return {"reset": True}
 
 
 @app.post("/api/logout")
@@ -488,7 +566,7 @@ def start_google(body: GoogleRequest, request: Request, response: Response,
         if owner.google_subject or (demo and owner.role != "member"):
             raise HTTPException(409, "This account cannot link another login.")
         binding = token_key(session_cookie)
-    elif session_cookie and cache.exists(token_key(session_cookie)):
+    elif signed_user(request, db):
         raise HTTPException(409, "Sign out before changing accounts.")
     ticket = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
@@ -529,7 +607,7 @@ def verify_google(body: GoogleCredential, request: Request, response: Response,
             raise HTTPException(409, "Account already linked.") from None
         cache.delete(binding)
         return issue_session(owner, response)
-    if existing and cache.exists(token_key(existing)):
+    if signed_user(request, db):
         raise HTTPException(409, "Sign out before changing accounts.")
     user = db.scalar(select(User).filter_by(google_subject=subject))
     if user:
@@ -698,15 +776,24 @@ def profile(user: User = Depends(current)):
     )
 
 
+@app.get("/api/ready")
+def readiness(db: Session = Depends(session)):
+    # Check both state stores and required schema grants without returning any row.
+    try:
+        cache.ping()
+        db.execute(select(User.id, User.google_subject, RecoveryCode.digest)
+                   .join(RecoveryCode, RecoveryCode.owner == User.id).limit(0))
+    except Exception:
+        raise HTTPException(503, "Service unavailable") from None
+    return {"ready": True}
+
+
 @app.get("/api/config")
-def config(request: Request):
+def config(request: Request, db: Session = Depends(session)):
     return {
         "demo": demo,
         "googleEnabled": bool(google_client()),
-        "signedIn": bool(
-            request.cookies.get("myear")
-            and cache.exists(token_key(request.cookies["myear"]))
-        ),
+        "signedIn": signed_user(request, db) is not None,
         "demoHelp": "Demo only. Use a fictional account or try the clinic dashboard with clinic@example.org or interpreter@example.org and TryMYEAR2026!"
         if demo
         else None,

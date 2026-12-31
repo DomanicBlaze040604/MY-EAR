@@ -59,6 +59,8 @@ The reader covers **A–Z and 0–9** as individual hand shapes. A static pose c
 3. Pick a suggestion or **None of these**. Repeat to build an editable message. Switching to fingerspelling preserves the draft and stops the camera. **Speak message** requests a voice in the language of the text. Mixed-language playback depends on the device.
 4. Confirm the meaning with the signer. The model has 262 classes and often misidentifies signs, including unfamiliar movements. Use a qualified interpreter for medical, legal or emergency decisions.
 
+**Hands-free sequences.** Choose **Start sign sequence** and show one supported sign at a time. Lower both hands out of view for one second between signs. Choose **Finish and review** or stop automatically at ten segments. Choose or type a word in each box, skip unwanted guesses and select **Add reviewed signs**. The message stays editable. Very brief movements are ignored. A movement lasting more than about 4.5 seconds needs manual correction. The camera splits on pauses and does not infer grammar, facial cues or uninterrupted sentences. No suggestion is spoken automatically.
+
 In a test of 1,070 isolated recordings, **All topics** showed suggestions on 827, with the correct label among the three choices on 486 and first on 353. These figures use stored landmarks. They do not measure real-time camera accuracy or sentence translation. See [source and evaluation](SOURCES.md#isolated-isl-word-recognition).
 
 ### Speech or text to ISL
@@ -95,11 +97,11 @@ The browser encrypts labels and two-dimensional hand coordinates using AES-256-G
 
 [Open Social](https://my-ear-access.vercel.app/#social) and sign in. Pick a handle and optional bio. The handle and bio are visible to other members. New profiles require follower approval by default. Uncheck that option to let signed-in social members see your posts. The original community and jobs board has its own audience and permissions.
 
-- Choose **+ Create** for a text post, a photo, a short video clip or a 24-hour story. Include a written description or transcript. Only upload content you have permission to share. Remove location and other private metadata from videos first. Images are converted to WebP. Video playback depends on browser codecs.
-- Choose **People** to search handles, follow, approve requests or block a profile. Mutual followers can send text messages. Open **Activity** for recent events and **Saved** for bookmarks. Refresh for new messages.
+- Choose **+ Create** for a text post, an album of up to five photos, a short video clip or a 24-hour story. Include a written description or transcript. Only upload content you have permission to share. Remove location and other private metadata from videos first. Images are converted to WebP. Video playback depends on browser codecs.
+- Choose **People** to search handles, follow, approve requests, remove followers or block a profile. Mutual followers can send text messages. Open **Activity** for recent events and **Saved** for bookmarks. Open **Inbox** to see the latest message in each conversation. Refresh for new messages. From a chat, choose **Invite to video call** or **Start group caption room**. Confirm before sharing a one-hour invitation. Anyone with a forwarded link can use it. The invitation is saved in the message thread. Leaving or blocking someone does not revoke a previously shared link. End the room or call to cancel access.
 - **Feed** lists visible posts newest first. Search caption text or hashtags, like a post, comment, save or copy a link. The link still requires permission. Comments share the post’s audience, even on a private account.
 - **Delete** removes your item. **Report** submits an item for admin review. Blocking removes both follow connections and hides each other’s profiles and conversations within Social. Unblocking can restore access to old messages. Messages are stored on the server without end-to-end encryption. Admins can review reported items. Keep medical and identifying information out of posts and chats.
-- One file per post, up to 1.5 MB. The free deployment allows 4 MB of encoded media per account and 10 MB total. Text posts remain available when media storage fills. This release has no livestreams, multi-photo posts, group chat, commercial music library, editing suite, push alerts or algorithmic recommendations.
+- **Edit caption** updates your own post or clip unless it is under review. Albums have one shared caption and previous/next controls. A post can contain up to five photos or one video, up to 1.5 MB combined. The free deployment allows 4 MB of encoded media per account and 10 MB total. Text posts remain available when media storage fills. This release has no livestreams, persistent group chats, commercial music library, editing suite, push alerts or algorithmic recommendations.
 
 ## Speech games and progress
 
@@ -302,6 +304,7 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 | Record | Where it lives | Contents and lifecycle |
 | --- | --- | --- |
 | `users` | Application database | Email, Argon2id password hash, role and optional hashed Google subject. Operator-managed removal. |
+| `recovery_codes` | Application database | One SHA-256 digest per password account that opted in. Never exported in hosted snapshots. |
 | `passkeys` | Application database | Credential identifier, owner, public key and counter. Users can revoke all enrolled passkeys. Biometrics stay with the authenticator. |
 | `slots` and `visits` | Application database | Provider, service, time, patient, participant assignment and signaling key. Cancellation clears the patient and deletes the visit. Past appointments can remain. |
 | `booking_requests` | Application database | Request digest, slot, action and time. Hosted cleanup runs hourly for entries older than a day. Other modes prune periodically during booking requests. |
@@ -332,6 +335,8 @@ Speech services may send audio to a platform provider. Loading the extended inde
 
 **Sign in** supports email and password, plus enrolled passkeys on supported browsers. Create a free account with at least ten password characters. Enter submits the password login. Sign out removes the session on the server. Authentication cookies are HttpOnly, SameSite Lax and Secure in hosted mode, with a 24-hour lifetime.
 
+**Forgotten passwords.** While you still know your password, choose **Account → Create recovery code**. Verify the current password and save the code in a private password manager. A new code cancels the old one. The server keeps only the digest. A code expires in one year or after one successful use. On the sign-in screen choose **Use recovery code**, enter the email, saved code and a new password. Sign in again and generate a replacement code. Reset keeps progress and the Google link, ends previous sessions and revokes all enrolled passkeys. This does not recover a lost health journal passphrase. No support agent can retrieve your code. There is no email reset link.
+
 **Google sign-in** requires a Web OAuth client registered to the exact site origin. Check the `googleEnabled` flag in /api/config. When configured, choose **Continue with Google** and select an account in Google's own chooser. The first login creates a member account. If you have a password account, sign in normally first and choose **Account → Link Google account** using the same verified email. MY-EAR never combines accounts solely by email. The provider SDK loads only on a separate page.
 
 [Google deployment and verification](ops/README.md#google-sign-in) covers the database migration, Google configuration and rollout checks. The [API tests](server/test_api.py) verify signed fixtures with an ephemeral test key. The [browser tests](tools/account.cjs) exercise the email flow and simulate the Google button. Only an actual provider login establishes that a deployed origin is authorized.
@@ -345,7 +350,7 @@ Speech services may send audio to a platform provider. Loading the extended inde
 | Staff | Member access plus opening slots, managing their own appointments, publishing jobs and joining assigned visits |
 | Admin | Staff access plus aggregate counts and moderation of other users' posts |
 
-- Registration creates members. Verify identity and account control outside the app before granting staff privileges. Password registration does not verify email ownership. Account recovery is unavailable.
+- Registration creates members. Verify identity and account control outside the app before granting staff privileges. Password registration does not verify email ownership. Password recovery requires a previously saved code.
 - The API uses a `myear` cookie with `HttpOnly`, `SameSite=Lax` and `Secure` outside local demo mode. Logout invalidates the server-side session. POST requests check browser origin and cross-site metadata when supplied.
 - The hosted database uses a private schema, row-level security and restricted grants. FastAPI checks each user's role and record access. Only the server needs database credentials.
 - SQLAlchemy uses bound values. A conditional database update protects against competing bookings. Repeated requests with the same idempotency key can safely return the earlier result.
@@ -462,6 +467,9 @@ Routes are relative to the app origin. Use JSON request bodies and same-origin c
 | Method and path | Purpose and access |
 | --- | --- |
 | `GET /api/config` | Returns `demo`, `signedIn` and optional `demoHelp`. A signed-out request alone does not prove database connectivity. |
+| `GET /api/ready` | Verifies database schema access and the shared session store with no personal data in the response. |
+| `POST /api/recovery/issue`, `POST /api/recovery/reset` | Generate a private one-use code or redeem it with an email and new password. |
+| `GET /api/social/inbox`, `POST /api/social/edit` | Page through recent conversations or edit your own post or clip caption. |
 | `POST /api/auth/{action}` | `register` or `login` with `email` and `password`. Sets the session cookie. |
 | `POST /api/google/start` | Issue a five-minute challenge for login or authenticated linking. |
 | `POST /api/google/verify` | Consume the challenge and validate a signed Google ID token before issuing a session. |
@@ -550,6 +558,7 @@ done
 
 | Evidence | Scope |
 | --- | --- |
+| [Account browser tests](tools/account.cjs) and [inbox](tools/inbox.cjs) | Recovery, independent-browser sync and conflict recovery, interrupted saves, albums, caption edits and mutual invitations |
 | [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
 | [Offline camera](tools/offline-reader.cjs) | Home Screen metadata, real MediaPipe startup, synthetic camera, asset cache checks and disconnected reload |
 | [Isolated ISL words](tools/words.cjs) | Model vocabulary, topics, capture, no-hand rejection, draft review and dictionary download. Optional held-out clips exercise predictions and Hindi output. |
@@ -588,7 +597,7 @@ The public web app was deployed to **Vercel Hobby** with a **Supabase Free** Pos
 
 ### Publish a fresh installation
 
-1. Provision an isolated PostgreSQL project. As the database owner apply [schema and grants](ops/supabase.sql), [temporary state expiry](ops/expire.sql), [booking keys](ops/booking.sql), [progress](ops/progress.sql), [social](ops/social.sql), [booking key expiry](ops/request_expiry.sql) and [daily snapshots](ops/recovery.sql) in that order. These are initial migrations. Check migration history before applying anything to an existing database.
+1. Provision an isolated PostgreSQL project. As the database owner apply [schema and grants](ops/supabase.sql), [account recovery](ops/account_recovery.sql), [temporary state expiry](ops/expire.sql), [booking keys](ops/booking.sql), [progress](ops/progress.sql), [social](ops/social.sql), [booking key expiry](ops/request_expiry.sql) and [daily snapshots](ops/recovery.sql) in that order. These are initial migrations. Check migration history before applying anything to an existing database.
 2. Enable the restricted runtime login with a fresh secret via a secure admin session. Keep the private schemas outside the public Data API. Store the pooler connection string in Vercel's sensitive production settings. Use transaction pooling on port 6543 with TLS.
 3. Follow the deployment file list in [operations](ops/README.md). [Vercel configuration](vercel.json) builds the static directory, requests the Mumbai region, routes `/api/*` to the Python function and sets a 30-second function limit. Keep local databases, private environment files and archives out of uploads.
 4. Check [the configuration endpoint](https://my-ear-access.vercel.app/api/config) on the public pilot or its equivalent on your host. Verify demo mode is off. Create and close a temporary room to check database writes. Confirm anonymous requests to member endpoints are rejected.
@@ -629,8 +638,8 @@ The [full checklist](FEATURES.md) distinguishes software tests from device, prov
 | Calls and meetings | Managed relay coverage, carrier phone captions, native meeting integrations, a meeting bot, speaker separation from a mixed microphone and shared family accounts |
 | Care and hardware | Verified clinician and interpreter networks, staffed relay coverage, calibrated hearing assessment, manufacturer-approved remote tuning, active hearing aid location, Auracast and Apple Watch support |
 | Safety | Validated sound classification, background monitoring, reliable fall detection and emergency service integrations |
-| Community and clinics | Identity checks, abuse reporting and moderation operations, clinic tenant isolation, job placement and insurance claims assistance |
-| Operations and release | Account recovery, independent hosted backups, disaster recovery exercises, load and failover tests, on-call escalation, privacy review, accessibility evaluation with users, real-device testing and store distribution |
+| Community and clinics | Identity checks, moderation staffing and abuse response, clinic tenant isolation, job placement and insurance claims assistance |
+| Operations and release | Email verification, independent hosted backups, disaster recovery exercises, load and failover tests, on-call escalation, privacy review, accessibility evaluation with users, real-device testing and store distribution |
 
 The project remains free. Payments and subscriptions are intentionally outside the product scope. [Pilot goals](PILOT.md) describe what to measure before claiming adoption or clinical benefits.
 

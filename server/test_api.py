@@ -422,6 +422,17 @@ def test_social_access(api, monkeypatch):
     assert action(a, "accept", bid).is_success
     assert read(b, "following", q="#hello")[0]["id"] == post
     assert api.get(media, headers=b).headers["content-type"] == "image/webp"
+    photo = "data:image/png;base64,"+data
+    album = publish(a, "post", "First album", photos=[photo,photo]).json()["id"]
+    assert read(b,"post",album)[0]["photoCount"] == 2
+    second_photo = base+"media/"+str(album)+"?index=1"
+    assert api.get(second_photo,headers=b).headers["content-type"]=="image/webp"
+    assert api.get(second_photo,headers=c).status_code==404
+    assert api.get(base+"media/"+str(album)+"?index=2",headers=a).status_code==404
+    caption=dict(target=album,body="Updated album")
+    assert api.post(base+"edit",headers=b,json=caption).status_code==404
+    assert api.post(base+"edit",headers=a,json=caption).is_success
+    assert read(b,"post",album)[0]["body"]=="Updated album"
     assert action(b, "like", post).is_success
     assert action(b, "save", post).is_success
     assert read(b, "saved")[0]["likes"] == 1
@@ -434,6 +445,13 @@ def test_social_access(api, monkeypatch):
     assert action(a, "follow", bid).is_success
     message = publish(b, "message", "Private", peer=aid).json()["id"]
     assert read(a, "chat", bid)[0]["id"] == message
+    assert api.get(base+"inbox",headers=a).json()[0]["preview"]=="Private"
+    assert api.get(base+"inbox",headers=b).json()[0]["sent"]
+    assert api.get(base+"inbox",headers=c).json()==[]
+    assert action(a,"remove_follower",bid).is_success
+    assert api.get(second_photo,headers=b).status_code==404
+    assert action(b,"follow",aid).is_success
+    assert action(a,"accept",bid).is_success
     assert read(c, "chat", bid) == [] and read(c, "post", message) == []
     assert "message" in [e["action"] for e in api.get(base+"activity",headers=a).json()]
     assert action(a, "report", message).is_success
@@ -446,6 +464,9 @@ def test_social_access(api, monkeypatch):
         db.execute(table.update().where(table.c.id==story).values(created=main.now()-86500))
     assert read(b, "stories") == []
     assert action(a, "block", bid).is_success
+    assert api.get(second_photo,headers=b).status_code==404
+    assert api.get(base+"inbox",headers=a).json()==[]
+    assert api.get(base+"inbox",headers=b).json()==[]
     assert api.get(media, headers=b).status_code == 404
     assert read(b, "saved") == []
     assert api.get(base+"feed?view=chat&target="+str(aid), headers=b).status_code == 404
@@ -453,3 +474,63 @@ def test_social_access(api, monkeypatch):
     assert action(a,"unblock",bid).is_success
     assert read(b,"post",post) == []
     assert action(a,"remove",post).is_success
+
+
+def test_account_recovery(api, monkeypatch):
+    old = main.limit
+    monkeypatch.setattr(main, "limit", lambda req, group, n: old(req, "restore_"+group, n))
+    email = secrets.token_hex(10) + "@example.org"
+    password = secrets.token_urlsafe(24)
+    credentials = dict(email=email, password=password)
+    def authenticate(action, values):
+        result = api.post("/api/auth/"+action, json=values)
+        api.cookies.clear()
+        return result
+    first = authenticate("register", credentials)
+    second = authenticate("login", credentials)
+    headers = {"Cookie": "myear="+first.cookies["myear"]}
+    other = {"Cookie": "myear="+second.cookies["myear"]}
+    progress = api.get("/api/progress",headers=headers).json()
+    progress.pop("updated")
+    progress["data"]["lessons"] = [1,2]
+    assert api.post("/api/progress", json=progress,headers=headers).is_success
+    issue = "/api/recovery/issue"
+    reset = "/api/recovery/reset"
+    assert api.post(issue,json=dict(password=password)).status_code == 401
+    assert api.post(issue,headers=headers,json=dict(password=password+"x")).status_code == 403
+    def generate():
+        res = api.post(issue,headers=headers,json=dict(password=password))
+        assert res.headers["cache-control"] == "no-store"
+        return res.json()["code"]
+    previous = generate()
+    code = generate()
+    data = dict(email=email, password=secrets.token_urlsafe(22), code=code)
+    assert api.post(reset,json={**data,"code":previous}).status_code == 400
+    assert api.post(reset,json={**data,"email":"other@example.org"}).status_code == 400
+    with monkeypatch.context() as patch:
+        expired = main.now()+366*86400
+        patch.setattr(main,"now",lambda:expired)
+        assert api.post(reset,json=data).status_code == 400
+    assert api.post(reset,json=data).is_success
+    assert api.post(reset,json=data).status_code == 400
+    for old_login in (headers,other):
+        assert not api.get("/api/config",headers=old_login).json()["signedIn"]
+        assert api.get("/api/progress",headers=old_login).status_code == 401
+    assert authenticate("login", credentials).status_code == 401
+    data.pop("code")
+    fresh = authenticate("login",data)
+    assert fresh.is_success
+    new_login = {"Cookie":"myear="+fresh.cookies["myear"]}
+    assert api.get("/api/progress",headers=new_login).json()["data"]["lessons"] == [1,2]
+
+
+
+def test_readiness(api,monkeypatch):
+    res=api.get("/api/ready")
+    assert res.status_code==200 and res.json()=={"ready":True}
+    assert res.headers["cache-control"]=="no-store"
+    def offline():
+        raise RuntimeError("private state")
+    monkeypatch.setattr(main.cache,"ping",offline)
+    res=api.get("/api/ready")
+    assert res.status_code==503 and "private state" not in res.text

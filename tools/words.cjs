@@ -2,6 +2,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const {chromium} = require("playwright");
 const {wordFeatures,rankWords,decodeWords,wordHindi} = require("../server/static/isl.js");
+const {signSegments} = require("../server/static/translate.js");
+const segment=signSegments();
+for(const base of [0,2000]){
+  for(let t=0;t<600;t+=50)assert.equal(segment([{}],base+t),undefined);
+  assert.equal(segment([],base+700),undefined);
+  assert.equal(segment([],base+1200).frames.length,12);
+  assert.equal(segment([],base+1350),undefined);
+}
+segment([{}],4000);
+assert.equal(segment([],4600),undefined);
 const model = decodeWords(require("../server/static/words.json"));
 assert.equal(model.labels.length,262);
 assert(model.labels.every(w=>wordHindi[w]));
@@ -38,6 +48,7 @@ console.log(fixtures.length,"held-out prediction cross-checks");
       let first;
       GestureRecognizer.createFromOptions=async()=>({
         recognizeForVideo:(_,now)=>{
+          if (window.testFrames) return window.testFrames();
           first??=now;
           const i=Math.min(clip.length-1,Math.floor((now-first)*clip.length/2500));
           return {landmarks:clip[i]||[]};
@@ -60,6 +71,19 @@ console.log(fixtures.length,"held-out prediction cross-checks");
       await page.getByText(/No clear match/).waitFor();
       assert.equal(await out.inputValue(),"Draft");
     }
+    await page.evaluate(()=>{
+      let n=0;
+      const one=Array.from({length:21},(_,i)=>({x:i/35,y:i/50,z:0}));
+      const fake=[one];
+      window.testFrames=()=>({landmarks:n++%30<14?fake:[]});
+    });
+    await click("Start sign sequence");
+    await page.getByText(/2 of 10 captured/).waitFor({timeout:10000});
+    await click("Finish and review");
+    await page.getByLabel("Sign 1",{exact:true}).fill("Hello");
+    await page.getByLabel("Sign 2",{exact:true}).fill("friend");
+    await click("Add reviewed signs");
+    assert.ok((await out.inputValue()).endsWith("Hello friend"));
     const before=await out.inputValue();
     await click("Switch to fingerspelling");
     assert.equal(await out.inputValue(),before);
