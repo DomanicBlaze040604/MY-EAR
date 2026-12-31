@@ -1,6 +1,6 @@
 # Operations
 
-Production serves https://my-ear-access.vercel.app/ on Vercel Hobby with a Supabase Free PostgreSQL project in Mumbai. The deployed web application uses private schema myear and a restricted login. The browser receives no database keys. Accounts use Argon2id and HttpOnly cookies with Secure in production. No demo logins or staff are seeded. Only promote staff after verifying identity and control of the account. The application does not verify email ownership.
+Production serves https://my-ear-access.vercel.app/ on Vercel Hobby with a Supabase Free PostgreSQL project in Mumbai. The deployed web application uses private schema myear and a restricted login. The browser receives no database keys. Accounts use Argon2id and HttpOnly cookies with Secure in production. No demo logins or staff are seeded. Only promote staff after verifying identity and control of the account. Password signup does not verify email ownership. Google login requires a verified email claim.
 
 ## Reproduce
 
@@ -50,3 +50,13 @@ create policy backup_read on myear_recovery.snapshots
 7. For systemd, install [the service](myear-hosted.service) and [the timer](myear-hosted.timer) with a dedicated `myear-backup` OS user. Use a trusted release in /srv/myear with a .venv. Place environment settings in a protected /etc/myear/hosted.env and configure libpq and GnuPG under /var/lib/myear-backup. Enable the timer only after manual verification. The timer runs around 21:30 UTC, an hour after the snapshot. Monitor failures and mailbox capacity. Apply an approved retention policy to both inbox and sent copies. The database's seven-day cleanup has no effect on email.
 
 Run `pytest ops/test_hosted_backup.py` for a disposable-key round trip using fictional rows and a simulated SMTP service. It does not connect to Gmail or a database.
+
+## Google sign-in
+
+1. For an existing Supabase installation apply [google.sql](google.sql) once as schema owner. New projects already include this column in [supabase.sql](supabase.sql). The unique nullable column holds the hashed Google subject. Existing password hashes, roles and passkeys stay intact. Restore tooling accepts older user snapshots.
+2. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), configure the MY-EAR project, branding, support address, authorized domains and audience. Use an external audience for public access. Complete any required Google review before public launch. While in testing, add only approved testers.
+3. Create a **Web application** client with authorized JavaScript origin `https://my-ear-access.vercel.app`. Use the exact scheme and host with no path or trailing slash. This uses the Google Identity Services popup credential callback. No client secret or redirect URI is needed. Use a separate development client for localhost.
+4. Set the production Vercel variable `GOOGLE_CLIENT_ID` to the public Web client ID and deploy again. Check /api/config for googleEnabled. Use an authorized test Google account on the live HTTPS origin. Check account creation, sign-out, repeat sign-in, rejection of an unlinked password email, explicit linking and role preservation. Validate browsers that restrict popups or third-party cookies.
+5. To disable provider entry remove the variable and redeploy. Preserve existing links and make sure Google-only users have an enrolled passkey before a planned provider shutdown.
+
+The server retrieves Google public verification keys over HTTPS with a five-second timeout and a five-minute cache. It verifies the signature, algorithm, expiration, issuer, audience, authorized party when present, verified email, subject and single-use nonce. Challenges expire in five minutes and use a separate HttpOnly same-site cookie. Linking is bound to the original signed-in session. MY-EAR stores neither access tokens nor ID tokens. Never log provider credentials or use a client registered to another app.

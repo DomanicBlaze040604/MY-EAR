@@ -80,7 +80,8 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 
 | Feature | What works | Verification and limits |
 | --- | --- | --- |
-| Accounts | Register, sign in, sign out, add or revoke passkeys, device PIN or biometrics through WebAuthn | API plus virtual authenticator. Email verification and account recovery are absent. |
+| Accounts | Register, sign in, sign out, add or revoke passkeys, device PIN or biometrics through WebAuthn | API, password round trip and virtual authenticator. Password signup lacks email verification and recovery. |
+| Google sign-in | Conditional Google Identity Services login and explicit linking after signing into an existing account | Requires an authorized Google Web client ID. Automated tests use signed fixtures and a simulated provider. Live Google login requires provider setup. |
 | Community | Post, read, paginate and remove own messages | API and browser. Admin can remove posts. |
 | Jobs | Staff publish openings and members browse them, plus the NCS link | Role tests. No recruiting or placement service. |
 | Clinic and admin | Staff schedule, see bookings on their own slots, assign interpreters and publish jobs. Admin sees account and booking totals. | API and browser. No enterprise tenant provisioning. |

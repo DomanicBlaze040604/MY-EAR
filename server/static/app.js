@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id),
   modal = $("modal"),
   body = $("body");
 let signedIn = false,
+  googleEnabled = false,
   demoHelp,
   demo = false,
   timer,
@@ -72,6 +73,7 @@ async function api(path, data, headers = {}, page = null) {
 }
 const config = api("config")
   .then((c) => {
+    googleEnabled = c.googleEnabled === true;
     demo = c.demo;
     demoHelp = c.demoHelp;
     signedIn = c.signedIn;
@@ -200,6 +202,9 @@ async function auth(after = auth) {
     const me = await api("me");
     show("Account");
     node("p", me.email);
+    if (googleEnabled && me.googleLinked) node("p", "Google account linked");
+    if (googleEnabled && !me.googleLinked && !(demo && me.staff))
+      button("Link Google account", () => location.assign("/google.html#link"));
     if (me.admin) {
       const m = await api("metrics");
       node("p", m.accounts + " accounts · " + m.bookings + " bookings");
@@ -222,12 +227,16 @@ async function auth(after = auth) {
   }
   show("Welcome");
   if (demo) node("p", demoHelp);
+  if (googleEnabled)
+    button("Continue with Google", () => location.assign("/google.html")).className = "primary";
   const email = node("input", "");
+  email.autocomplete = "username";
   email.type = "email";
   email.placeholder = "Email";
   email.setAttribute("aria-label", "Email");
   const pw = node("input", "");
   pw.type = "password";
+  pw.autocomplete = "current-password";
   pw.placeholder = "Password · at least 10 characters";
   pw.setAttribute("aria-label", "Password");
   if (canUseKeys())
@@ -235,17 +244,35 @@ async function auth(after = auth) {
       await passkey(false);
       await after();
     });
-  for (const a of ["login", "register"])
-    button(a === "login" ? "Sign in" : "Create account", async () => {
+  const login = button("Sign in", () => submit("login"));
+  const register = button("Create account", () => submit("register"));
+  async function submit(action) {
+    if (login.disabled) return;
+    if (!email.value.trim() || !email.reportValidity() || pw.value.length < 10)
+      throw Error("Enter an email and a password of at least 10 characters.");
+    login.disabled = register.disabled = true;
+    $("error").textContent = "";
+    try {
       signedIn = (
-        await api("auth/" + a, { email: email.value, password: pw.value })
+        await api("auth/" + action, {email: email.value.trim(), password: pw.value})
       ).signedIn;
+      pw.value = "";
       $("account").textContent = "Account";
       await after();
-    });
+    } finally {
+      login.disabled = register.disabled = false;
+    }
+  }
+  pw.onkeydown = e => {
+    if (e.key === "Enter" && !e.isComposing) login.click();
+  };
 }
 
 $("account").onclick = safe(() => auth());
+if (location.hash === "#account") {
+  history.replaceState(null, "", location.pathname);
+  config.then(safe(() => auth()));
+}
 $("schedule").onclick = safe(schedule);
 
 function enter(id, owner) {

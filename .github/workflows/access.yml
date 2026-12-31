@@ -57,6 +57,7 @@ jobs:
           node tools/words.cjs
           node tools/offline-reader.cjs
           node tools/translate.cjs
+          node tools/account.cjs
           node tools/browser.cjs
           node tools/visit.cjs
           node tools/family.cjs

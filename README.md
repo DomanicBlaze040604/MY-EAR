@@ -288,7 +288,7 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 
 | Record | Where it lives | Contents and lifecycle |
 | --- | --- | --- |
-| `users` | Application database | Email, Argon2id password hash and role. Operator-managed removal. |
+| `users` | Application database | Email, Argon2id password hash, role and optional hashed Google subject. Operator-managed removal. |
 | `passkeys` | Application database | Credential identifier, owner, public key and counter. Users can revoke all enrolled passkeys. Biometrics stay with the authenticator. |
 | `slots` and `visits` | Application database | Provider, service, time, patient, participant assignment and signaling key. Cancellation clears the patient and deletes the visit. Past appointments can remain. |
 | `booking_requests` | Application database | Request digest, slot, action and time. Hosted cleanup runs hourly for entries older than a day. Other modes prune periodically during booking requests. |
@@ -313,6 +313,14 @@ Daily hosted recovery snapshots can retain older database records for up to seve
 
 Speech services may send audio to a platform provider. Loading the extended index contacts GitHub. Playing an ISL video contacts YouTube. Opening a saved map location sends the coordinates to the map service. Ask participants before capturing, captioning or sharing a conversation.
 
+## Sign-in options
+
+**Sign in** supports email and password, plus enrolled passkeys on supported browsers. Create a free account with at least ten password characters. Enter submits the password login. Sign out removes the session on the server. Authentication cookies are HttpOnly, SameSite Lax and Secure in hosted mode, with a 24-hour lifetime.
+
+**Google sign-in** requires a Web OAuth client registered to the exact site origin. Check the `googleEnabled` flag in /api/config. When configured, choose **Continue with Google** and select an account in Google's own chooser. The first login creates a member account. If you have a password account, sign in normally first and choose **Account → Link Google account** using the same verified email. MY-EAR never combines accounts solely by email. The provider SDK loads only on a separate page.
+
+[Google deployment and verification](ops/README.md#google-sign-in) covers the database migration, Google configuration and rollout checks. The [API tests](server/test_api.py) verify signed fixtures with an ephemeral test key. The [browser tests](tools/account.cjs) exercise the email flow and simulate the Google button. Only an actual provider login establishes that a deployed origin is authorized.
+
 ## Security and permissions
 
 | Role | Access |
@@ -322,7 +330,7 @@ Speech services may send audio to a platform provider. Loading the extended inde
 | Staff | Member access plus opening slots, managing their own appointments, publishing jobs and joining assigned visits |
 | Admin | Staff access plus aggregate counts and moderation of other users' posts |
 
-- Registration creates members. Verify identity and account control outside the app before granting staff privileges. Email ownership verification and account recovery are outstanding.
+- Registration creates members. Verify identity and account control outside the app before granting staff privileges. Password registration does not verify email ownership. Account recovery is unavailable.
 - The API uses a `myear` cookie with `HttpOnly`, `SameSite=Lax` and `Secure` outside local demo mode. Logout invalidates the server-side session. POST requests check browser origin and cross-site metadata when supplied.
 - The hosted database uses a private schema, row-level security and restricted grants. FastAPI checks each user's role and record access. Only the server needs database credentials.
 - SQLAlchemy uses bound values. A conditional database update protects against competing bookings. Repeated requests with the same idempotency key can safely return the earlier result.
@@ -440,7 +448,9 @@ Routes are relative to the app origin. Use JSON request bodies and same-origin c
 | --- | --- |
 | `GET /api/config` | Returns `demo`, `signedIn` and optional `demoHelp`. A signed-out request alone does not prove database connectivity. |
 | `POST /api/auth/{action}` | `register` or `login` with `email` and `password`. Sets the session cookie. |
-| `GET /api/me` | Current email, admin flag and staff flag. |
+| `POST /api/google/start` | Issue a five-minute challenge for login or authenticated linking. |
+| `POST /api/google/verify` | Consume the challenge and validate a signed Google ID token before issuing a session. |
+| `GET /api/me` | Current email, admin, staff and Google link flags. |
 | `POST /api/logout` | Removes the server session and browser cookie. |
 | `POST /api/passkeys/enroll` | Signed-in member requests registration options and a challenge ticket. Shared demo staff cannot enroll. |
 | `POST /api/passkeys/save` | Verify the registration `ticket` and WebAuthn `credential`. |
@@ -545,6 +555,7 @@ The public web app was deployed to **Vercel Hobby** with a **Supabase Free** Pos
 | `REDIS_URL` | Redis-backed API only | Shared sessions, room lines, short queues and rate limits. Compose supplies it internally. |
 | `DB_PASSWORD`, `PGDATABASE` | Compose environment | PostgreSQL password and optional database name, defaulting to `postgres`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Initial self-hosted bootstrap | Optional operator account. Use a random password of at least 12 characters. Hosted startup skips bootstrap. |
+| `GOOGLE_CLIENT_ID` | API | Public Google Web client ID. Omit to disable Google sign-in. |
 | `PUBLIC_URL` | API | Canonical public origin with a trailing slash for QR links, origin checks and passkeys. Use HTTPS beyond localhost. |
 | `VERCEL`, `VERCEL_PROJECT_PRODUCTION_URL` | Vercel platform | Select hosted behavior and derive the default public origin. |
 | `DEMO`, `DEMO_DB` | Local demo only | `demo:app` sets the demo flag. An optional SQLite URL selects a separate demo file. Never publish demo credentials as live users. |

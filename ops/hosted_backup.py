@@ -29,8 +29,9 @@ def validate(payload):
     for name, keys in COLUMNS.items():
         rows = payload[name]
         fields = set(keys.split())
+        allowed = [fields, fields | {"google_subject"}] if name == "users" else [fields]
         if not isinstance(rows, list) or any(
-            not isinstance(row, dict) or row.keys() != fields for row in rows
+            not isinstance(row, dict) or row.keys() not in allowed for row in rows
         ):
             raise ValueError("unexpected rows")
 

@@ -260,3 +260,95 @@ def test_schedule_pages_with_equal_dates(api):
         assert api.get("/api/slots?after=invalid", headers=admin).status_code == 422
     finally:
         event.remove(main.engine, "before_cursor_execute", count)
+
+
+def test_password_session_roundtrip(api, monkeypatch):
+    # Separate rate bucket from the high-volume room/appointment fixtures.
+    old_limit = main.limit
+    monkeypatch.setattr(main, "limit", lambda req, group, count: old_limit(req, "roundtrip_" + group, count))
+    api.cookies.clear()
+    values = {"email": secrets.token_hex(10) + "@example.org", "password": secrets.token_urlsafe(25)}
+    first = api.post("/api/auth/register", json=values)
+    assert first.status_code == 200
+    cookie = first.cookies["myear"]
+    assert "HttpOnly" in first.headers["set-cookie"]
+    assert "SameSite=lax" in first.headers["set-cookie"]
+    assert main.demo or "Secure" in first.headers["set-cookie"]
+    session = {"Cookie": "myear=" + cookie}
+    assert api.get("/api/me", headers=session).json()["email"] == values["email"]
+    assert api.post("/api/logout", headers=session).status_code == 200
+    assert api.get("/api/me", headers=session).status_code == 401
+    api.cookies.clear()
+    assert api.post("/api/auth/login", json={**values, "password": "wrong-value-123"}).status_code == 401
+    second = api.post("/api/auth/login", json=values)
+    assert second.status_code == 200 and second.cookies["myear"] != cookie
+    assert api.get("/api/me", headers={"Cookie":"myear=" + second.cookies["myear"]}).json()["admin"] is False
+    api.cookies.clear()
+
+
+def test_google_sessions(api, monkeypatch):
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from types import SimpleNamespace
+
+    api.cookies.clear()
+    client = "12345-test.apps.googleusercontent.com"
+    email = secrets.token_hex(10) + "@example.org"
+    sub = secrets.token_hex(12)
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    assert not api.get("/api/config").json()["googleEnabled"]
+    assert api.post("/api/google/start", json={"mode":"login"}).status_code == 503
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", client)
+    assert api.get("/api/config").json()["googleEnabled"]
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    monkeypatch.setattr(main.google_keys, "get_signing_key_from_jwt",
+                        lambda _: SimpleNamespace(key=key.public_key()))
+    def begin(session=""):
+        api.cookies.clear()
+        r = api.post("/api/google/start", json={"mode":"link" if session else "login"},
+                     headers={"Cookie":session})
+        assert r.is_success, r.text
+        assert r.json()["clientId"] == client
+        now = int(time.time())
+        claims = dict(iss="https://accounts.google.com", sub=sub,
+                      email=email, email_verified=True, nonce=r.json()["nonce"],
+                      aud=client, iat=now, exp=now+600)
+        headers = {"Cookie": "myear_google=" + r.cookies["myear_google"] +
+                   ("; " + session if session else "")}
+        return claims, headers
+    def verify(claims, headers, signing_key=key):
+        token = jwt.encode(claims, signing_key, algorithm="RS256", headers={"kid":"fixture"})
+        r = api.post("/api/google/verify", json={"credential":token}, headers=headers)
+        assert token not in r.text
+        return r
+
+    for invalid in [dict(aud="other"), dict(iss="https://invalid.example"),
+                    dict(email_verified=False), dict(nonce="wrong"), dict(exp=1)]:
+        claims, headers = begin()
+        assert verify({**claims, **invalid}, headers).status_code == 401
+    claims, headers = begin()
+    assert verify(claims, headers, rsa.generate_private_key(public_exponent=65537, key_size=2048)).status_code == 401
+    claims, headers = begin()
+    result = verify(claims, headers)
+    assert result.json() == {"signedIn":True}, result.text
+    assert verify(claims, headers).status_code == 401
+    session = {"Cookie":"myear=" + result.cookies["myear"]}
+    profile = api.get("/api/me", headers=session).json()
+    assert profile["googleLinked"] and profile["email"] == email and not profile["admin"]
+    assert api.post("/api/logout", headers=session).is_success
+    assert verify(*begin()).is_success
+    api.cookies.clear()
+    # An existing password account must first sign in and explicitly opt in.
+    email = secrets.token_hex(10) + "@example.org"
+    sub = secrets.token_hex(12)
+    user = api.post("/api/auth/register", json={"email":email, "password":secrets.token_urlsafe(25)})
+    assert user.is_success
+    previous = "myear=" + user.cookies["myear"]
+    assert verify(*begin()).status_code == 409
+    claims, headers = begin(previous)
+    assert verify({**claims, "email":"other@example.org"}, headers).status_code == 403
+    result = verify(*begin(previous))
+    assert result.is_success
+    assert api.get("/api/me", headers={"Cookie":previous}).status_code == 401
+    assert api.get("/api/me", headers={"Cookie":"myear=" + result.cookies["myear"]}).json()["googleLinked"]
+    api.cookies.clear()

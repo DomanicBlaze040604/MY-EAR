@@ -75,3 +75,13 @@ def test_reject_incomplete_or_stale():
         backup.validate({**fictional(), "posts": [{}]})
     with pytest.raises(ValueError):
         backup.validate({})
+
+
+def test_google_link_snapshot_compatibility():
+    snapshot = fictional()
+    backup.validate(snapshot)
+    snapshot["users"][0]["google_subject"] = "a" * 64
+    backup.validate(snapshot)
+    snapshot["users"][0]["unrecognized"] = 0
+    with pytest.raises(ValueError):
+        backup.validate(snapshot)

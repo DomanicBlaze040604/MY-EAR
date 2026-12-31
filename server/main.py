@@ -13,6 +13,8 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 from webauthn.helpers.exceptions import WebAuthnException
+import re
+import jwt
 import redis
 import qrcode
 import hashlib
@@ -35,7 +37,7 @@ from argon2.low_level import Type
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, FastAPI, Header, Query, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, TypeAdapter
 from qrcode.image.svg import SvgPathImage
 from sqlalchemy import (
     Column,
@@ -103,6 +105,7 @@ class User(Base):
     email = Column(String, unique=True, nullable=False)
     password = Column(String, nullable=False)
     role = Column(String, default="member")
+    google_subject = Column(String(64), nullable=True, unique=True)
 
 
 class Passkey(Base):
@@ -160,6 +163,17 @@ async def lifespan(app):
         return
     cache.ping()
     Base.metadata.create_all(engine)
+    # Upgrade older self-hosted and demo databases. Hosted schema is managed by SQL.
+    from sqlalchemy import inspect, text
+    schema = "myear" if pg_state else None
+    with engine.begin() as conn:
+        if "google_subject" not in {c["name"] for c in inspect(conn).get_columns("users", schema=schema)}:
+            if engine.dialect.name == "sqlite":
+                conn.execute(text("ALTER TABLE users ADD COLUMN google_subject VARCHAR(64)"))
+                conn.execute(text("CREATE UNIQUE INDEX users_google_sub ON users(google_subject)"))
+            else:
+                table = "myear.users" if pg_state else "users"
+                conn.execute(text("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS google_subject VARCHAR(64) UNIQUE"))
     # Existing bookings predate the separate signaling namespace.
     with Session(engine) as db:
         missing = db.scalars(
@@ -405,6 +419,133 @@ def logout(request: Request, response: Response):
     return {}
 
 
+
+def google_client():
+    value = env.get("GOOGLE_CLIENT_ID", "").strip()
+    if re.fullmatch(r"[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com", value):
+        return value
+    return None
+
+
+# Google publishes rotating verification keys. Never use a key URL from the token.
+google_keys = jwt.PyJWKClient(
+    "https://www.googleapis.com/oauth2/v3/certs", timeout=5, lifespan=300
+)
+
+
+class GoogleRequest(Input):
+    mode: Literal["login", "link"]
+
+
+class GoogleCredential(Input):
+    credential: str = Field(min_length=40, max_length=8192)
+
+
+def google_identity(credential, nonce):
+    client = google_client()
+    if not client:
+        raise HTTPException(503, "Google sign-in is not configured.")
+    try:
+        header = jwt.get_unverified_header(credential)
+        if header.get("alg") != "RS256" or not isinstance(header.get("kid"), str):
+            raise ValueError()
+        key = google_keys.get_signing_key_from_jwt(credential)
+        claims = jwt.decode(
+            credential, key.key, algorithms=["RS256"], audience=client,
+            issuer=["https://accounts.google.com", "accounts.google.com"],
+            options={"require": ["exp", "iat", "iss", "aud", "sub", "nonce", "email"],
+                     "strict_aud": True},
+        )
+        if (claims.get("azp", client) != client or claims["nonce"] != nonce
+                or claims.get("email_verified") is not True
+                or not isinstance(claims["sub"], str) or not 1 <= len(claims["sub"]) <= 255
+                or not isinstance(claims["email"], str)
+                or not isinstance(claims["iat"], int) or not isinstance(claims["exp"], int)):
+            raise ValueError()
+        email = TypeAdapter(EmailStr).validate_python(claims["email"]).lower()
+        subject = hashlib.sha256(("google:" + claims["sub"]).encode()).hexdigest()
+        return email, subject
+    except jwt.exceptions.PyJWKClientConnectionError:
+        raise HTTPException(503, "Google verification is unavailable. Try again.") from None
+    except (jwt.PyJWTError, TypeError, ValueError, OverflowError):
+        raise HTTPException(401, "Google sign-in could not be verified. Try again.") from None
+
+
+@app.post("/api/google/start")
+def start_google(body: GoogleRequest, request: Request, response: Response,
+                 db: Session = Depends(session)):
+    limit(request, "google_start", 15)
+    client = google_client()
+    if not client:
+        raise HTTPException(503, "Google sign-in is not configured.")
+    session_cookie = request.cookies.get("myear", "")
+    binding = None
+    if body.mode == "link":
+        owner = current(request, db)
+        if owner.google_subject or (demo and owner.role != "member"):
+            raise HTTPException(409, "This account cannot link another login.")
+        binding = token_key(session_cookie)
+    elif session_cookie and cache.exists(token_key(session_cookie)):
+        raise HTTPException(409, "Sign out before changing accounts.")
+    ticket = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(32)
+    cache.setex("google:" + token_key(ticket), 300, json.dumps([nonce, binding]))
+    response.set_cookie("myear_google", ticket, max_age=300, path="/api/google",
+                        httponly=True, secure=not demo or request.url.scheme == "https",
+                        samesite="strict")
+    return {"clientId": client, "nonce": nonce}
+
+
+@app.post("/api/google/verify")
+def verify_google(body: GoogleCredential, request: Request, response: Response,
+                  db: Session = Depends(session)):
+    from sqlalchemy.exc import IntegrityError
+    limit(request, "google_verify", 12)
+    ticket = request.cookies.get("myear_google")
+    raw = cache.getdel("google:" + token_key(ticket)) if ticket else None
+    if not raw:
+        raise HTTPException(401, "Sign-in expired. Start again.")
+    nonce, binding = json.loads(raw)
+    email, subject = google_identity(body.credential, nonce)
+    response.delete_cookie("myear_google", path="/api/google")
+    existing = request.cookies.get("myear", "")
+    if binding:
+        if binding != token_key(existing):
+            raise HTTPException(403, "Account session changed.")
+        owner = current(request, db)
+        if owner.email != email:
+            raise HTTPException(403, "Choose the Google account with the same email.")
+        try:
+            changed = db.execute(update(User).where(
+                User.id == owner.id, User.google_subject.is_(None)
+            ).values(google_subject=subject)).rowcount
+            if changed != 1:
+                raise HTTPException(409, "Account already linked.")
+            db.commit()
+        except IntegrityError:
+            raise HTTPException(409, "Account already linked.") from None
+        cache.delete(binding)
+        return issue_session(owner, response)
+    if existing and cache.exists(token_key(existing)):
+        raise HTTPException(409, "Sign out before changing accounts.")
+    user = db.scalar(select(User).filter_by(google_subject=subject))
+    if user:
+        if user.email != email:
+            raise HTTPException(403, "Account email changed. Contact support.")
+    else:
+        # Never infer ownership of an existing password account from the email claim.
+        if db.scalar(select(User.id).filter_by(email=email)):
+            raise HTTPException(409, "Sign in with your existing method first, then link Google from Account.")
+        user = User(email=email, password=passwords.hash(secrets.token_urlsafe(48)),
+                    role="member", google_subject=subject)
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            raise HTTPException(409, "Account changed. Please sign in again.") from None
+    return issue_session(user, response)
+
+
 def passkey_origin(request):
     url = urlsplit(env.get("PUBLIC_URL", str(request.base_url) if demo else ""))
     if not url.hostname or (url.scheme != "https" and url.hostname != "localhost"):
@@ -548,6 +689,7 @@ def staff(user):
 def profile(user: User = Depends(current)):
     return dict(
         email=user.email,
+        googleLinked=bool(user.google_subject),
         admin=user.role == "admin",
         staff=staff(user),
     )
@@ -557,6 +699,7 @@ def profile(user: User = Depends(current)):
 def config(request: Request):
     return {
         "demo": demo,
+        "googleEnabled": bool(google_client()),
         "signedIn": bool(
             request.cookies.get("myear")
             and cache.exists(token_key(request.cookies["myear"]))

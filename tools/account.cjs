@@ -1,0 +1,64 @@
+// Run against an isolated demo only. No external Google account or real email.
+const assert = require("node:assert/strict");
+const {chromium} = require("playwright");
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROME || "/usr/bin/chromium"});
+  try {
+    const p=await browser.newPage({viewport:{width:390,height:844}});
+    const url="http://localhost:3000/";
+    const button = name => p.getByRole("button",{name,exact:true});
+    await p.goto(url);
+    const config = await (await p.request.get(url+"api/config")).json();
+    assert.equal(config.demo,true);
+    await p.click("#account");
+    await p.getByLabel("Email",{exact:true}).waitFor();
+    assert.equal(await button("Continue with Google").count(),0);
+    const email = "tester-" + Date.now() + "@example.org";
+    const password = "local-only-pass1234";
+    const fill = async () => {
+      await p.fill("#body input[type=email]", email);
+      await p.fill("#body input[type=password]",password);
+    };
+    await fill();
+    await button("Create account").click();
+    await p.getByText(email,{exact:true}).waitFor();
+    await p.reload();
+    await button("Account").click();
+    await p.getByText(email,{exact:true}).waitFor();
+    await button("Sign out").click();
+    await p.waitForFunction(()=>document.getElementById("account").textContent==="Sign in");
+    await p.click("#account");
+    await fill();
+    await p.locator("#body input[type=password]").press("Enter");
+    await p.getByText(email,{exact:true}).waitFor();
+    assert.equal(await p.evaluate(()=>document.cookie.includes("myear=")),false);
+    // Simulated GIS client handles display and callback only. Real signature checks run in Python.
+    await p.route("**/api/google/start",r=>r.fulfill({json:{clientId:"test",nonce:"test-nonce"}}));
+    await p.route("https://accounts.google.com/gsi/client",r=>r.fulfill({
+      contentType:"application/javascript",body:`
+      let settings;
+      window.google={accounts:{id:{
+        initialize(c){settings=c},
+        renderButton(el){
+          if(settings.nonce!=="test-nonce" || settings.client_id!=="test")throw Error("incorrect challenge");
+          const button=document.createElement("button");
+          button.textContent="Choose test account";
+          button.onclick=()=>settings.callback({credential:"sample-token"});
+          el.append(button)
+        }
+      }}};
+      `
+    }));
+    let callbacks=0;
+    await p.route("**/api/google/verify",r=>{
+      assert.deepEqual(r.request().postDataJSON(),{credential:"sample-token"});
+      callbacks++;
+      return r.fulfill({json:{signedIn:true}});
+    });
+    await p.goto(url+"google.html#link");
+    await button("Choose test account").click();
+    await p.getByText(email,{exact:true}).waitFor();
+    assert.equal(callbacks,1);
+    console.log("Password signup, persistence, logout, login and simulated Google UI passed");
+  } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

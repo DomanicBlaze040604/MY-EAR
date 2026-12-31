@@ -6,6 +6,7 @@ grant usage on schema myear to myear_runtime;
 
 create table myear.users (
   id serial primary key, email text unique not null, password text not null,
+  google_subject varchar(64) unique,
   role text not null default 'member' check (role in ('member','admin','staff'))
 );
 create table myear.passkeys (
@@ -37,7 +38,7 @@ create index visit_interpreter on myear.visits (interpreter);
 create index post_owner on myear.posts (owner);
 grant select, insert, update, delete on myear.passkeys, myear.posts, myear.visits, myear.cache to myear_runtime;
 grant select, insert, update(patient) on myear.slots to myear_runtime;
-grant select, insert(email,password,role) on myear.users to myear_runtime;
+grant select, insert(email,password,role,google_subject), update(google_subject) on myear.users to myear_runtime;
 grant usage on all sequences in schema myear to myear_runtime;
 do $$
 declare tab text;
