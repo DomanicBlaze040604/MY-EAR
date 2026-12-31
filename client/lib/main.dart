@@ -470,6 +470,7 @@ class _ConversationState extends State<Conversation>
               ),
             const SizedBox(height: 16),
             TextField(
+              key: const ValueKey('replyField'),
               controller: message,
               maxLength: 500,
               minLines: 2,

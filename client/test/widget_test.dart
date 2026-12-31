@@ -4,6 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:myear/main.dart';
 
+Future<void> checkReply(WidgetTester tester, String expected) async {
+  // A long ListView may unmount the field while the user is on the actions.
+  // Return to the editor and verify the text in the rebuilt widget.
+  final field = find.byKey(const ValueKey('replyField'));
+  await tester.scrollUntilVisible(field, -150,
+      scrollable: find.descendant(
+        of: find.byType(ListView), matching: find.byType(Scrollable),
+      ).first);
+  await tester.pumpAndSettle();
+  expect(tester.widget<TextField>(field).controller!.text, expected);
+  expect(find.descendant(of: field, matching: find.text(expected)), findsOneWidget);
+}
+
 void main() {
   testWidgets('iPhone typed reply opens the ISL player without text in the URL',
       (tester) async {
@@ -35,7 +48,7 @@ void main() {
       'page': 'https://my-ear-access.vercel.app/?player=1#dictionary',
       'text': reply,
     });
-    expect(find.text(reply), findsOneWidget);
+    await checkReply(tester, reply);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('Mitra supports Hindi, search and returning to an offline tour', (tester) async {
@@ -106,10 +119,7 @@ void main() {
     await tester.ensureVisible(find.text('Hospital'));
     await tester.tap(find.text('Hospital'));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
-      cards.first.$3,
-    );
+    await checkReply(tester, cards.first.$3);
   });
   testWidgets('server settings reject plaintext endpoints', (tester) async {
     SharedPreferences.setMockInitialValues({});

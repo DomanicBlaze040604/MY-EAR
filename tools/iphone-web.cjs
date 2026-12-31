@@ -9,7 +9,7 @@ const { webkit, devices } = require("playwright");
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"] });
     for (const file of ["index.html", "app.webmanifest", "my-ear.png", "sw.js",
-      "words.json", "isl.js", "signs.js", "translate.js", "style.css"]) {
+      "conversation.js", "sentences.json", "words.json", "isl.js", "signs.js", "translate.js", "style.css"]) {
       const response = await context.request.get(base + (file === "index.html" ? "" : file));
       assert(response.ok(), file + " unavailable");
       const bytes = await response.body();
@@ -37,6 +37,22 @@ const { webkit, devices } = require("playwright");
     await tap("Show as signs");
     assert.equal(await p.getByLabel("Words to sign").inputValue(), reply);
     await p.getByText(/2 of 2 matched/).waitFor();
+    await p.goto(base + "?check=conversation#conversation");
+    await p.getByText("Supported sentences · 45").waitFor();
+    await p.getByLabel("Sentence topic").selectOption("Needs");
+    await p.getByLabel("Conversation language").selectOption("hi-IN");
+    await p.getByText("Supported sentences · 6").tap();
+    await tap("मुझे पानी चाहिए।");
+    await tap("Add signed turn");
+    await p.getByLabel("Partner reply").fill("पानी कृपया");
+    await tap("Add reply");
+    assert.match(await p.getByRole("log").textContent(), /मुझे पानी चाहिए।Replyपानी कृपया/);
+    for (const width of [320,390,430]) {
+      await p.setViewportSize({width,height:844});
+      assert(await p.locator("#modal").evaluate(el => el.scrollWidth <= el.clientWidth+1));
+    }
+    await tap("Clear conversation");
+    assert.equal(await p.getByRole("log").textContent(),"");
     assert.deepEqual(errors, []);
     console.log("WebKit iPhone layout, Hindi text, draft preservation and sign lookup passed");
   } finally {
