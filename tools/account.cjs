@@ -58,7 +58,9 @@ const {chromium} = require("playwright");
     const next = name => other.getByRole("button",{name,exact:true});
     await next("Resume session").click();
     await other.getByText(/Round 2 of 3/).waitFor();
-    for(let i=0;i<5 && await next("Tap beat").count();i++){
+    const beats = (await other.locator("#body .target").innerText()).split("·").length;
+    assert.ok(beats >= 3 && beats <= 6);
+    for(let i=0;i<beats;i++){
       await next("Tap beat").click();
       await other.waitForTimeout(210);
     }
