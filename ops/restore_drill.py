@@ -22,6 +22,7 @@ def restore(db, archive):
         db.execute(Path(__file__).with_name("booking.sql").read_text())
         db.execute(Path(__file__).with_name("progress.sql").read_text())
         db.execute(Path(__file__).with_name("social.sql").read_text())
+        db.execute(Path(__file__).with_name("social_plus.sql").read_text())
         db.execute(Path(__file__).with_name("account_recovery.sql").read_text())
         for name in COLUMNS:
             if name not in payload:
@@ -32,7 +33,7 @@ def restore(db, archive):
             ).format(table, table), [Jsonb(payload[name])])
             if rows.rowcount != len(payload[name]):
                 raise ValueError("unexpected row count")
-            if name in ("users", "slots", "posts", "social_items"):
+            if name in ("users", "slots", "posts", "social_items", "circles", "circle_messages"):
                 db.execute(sql.SQL(
                     "SELECT setval(pg_get_serial_sequence(%s, 'id'), "
                     "coalesce(max(id), 1), count(*) > 0) FROM {}"

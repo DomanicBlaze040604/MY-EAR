@@ -842,3 +842,13 @@ dialog.liveStandalone {width:min(940px,95vw)}
 .livePair .liveCaption:not(:empty) {background:white;padding:12px;border-radius:12px;font-weight:600}
 .livePair .liveOptions:not(:empty){padding:6px 0}
 @media(max-width:420px){.livePair section {padding:12px}.livePair button {padding:10px 12px}}
+#body .socialPost[hidden], #body .editor [hidden] {display:none}
+#body .editor canvas { display:block; width:100%; max-height:42vh; object-fit:contain; background:#101932; border-radius:.8rem; margin-block:.8rem }
+#body .editor fieldset {border:none; min-width:0; padding:0}
+#body .editor label {display:block; margin-block:.7rem; font-weight:600}
+#body .editor input:not([type=checkbox]), #body .editor select {width:100%;min-width:0}
+#body .editor input[type=checkbox] {width:auto; margin-inline:.5rem}
+#body .groupLog { max-height:40vh; overflow:auto; overflow-wrap:anywhere; margin-block:1rem }
+#body .groupLog article {padding:.75rem 1rem; background:rgba(93,126,249,.12); margin-block:.5rem; border-radius:1rem}
+#body .groupLog p {white-space:pre-wrap; margin:.35rem 0 0}
+#body .socialNav ~ details summary, #body .editor summary {cursor:pointer; font-weight:700; padding:.8rem 0}

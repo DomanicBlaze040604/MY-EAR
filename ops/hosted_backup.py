@@ -21,6 +21,9 @@ COLUMNS = {
     "posts": "id owner kind text created",
     "progress": "owner version data updated",
     "profiles": "owner handle bio private created",
+    "circles": "id owner name created",
+    "circle_members": "circle member accepted",
+    "circle_messages": "id circle author body created",
     "social_items": "id owner kind body mime media peer parent created",
     "social_edges": "key owner peer action item created",
 }
@@ -28,8 +31,9 @@ MAX_EMAIL = 16 * 1024 * 1024
 
 
 def validate(payload):
-    before_social = set(COLUMNS) - {"profiles", "social_items", "social_edges"}
-    if not isinstance(payload, dict) or set(payload) not in [set(COLUMNS), before_social, before_social - {"progress"}]:
+    before_groups = set(COLUMNS) - {"circles","circle_members","circle_messages"}
+    before_social = before_groups - {"profiles", "social_items", "social_edges"}
+    if not isinstance(payload, dict) or set(payload) not in [set(COLUMNS), before_groups, before_social, before_social - {"progress"}]:
         raise ValueError("unexpected snapshot")
     for name, keys in COLUMNS.items():
         rows = payload.get(name, [])

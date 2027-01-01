@@ -12,6 +12,7 @@
     return el;
   }
   function begin(label) {
+    extras.stop();
     ++ticket;
     show(label);
     modal.scrollTop=0;
@@ -19,8 +20,9 @@
     bar.setAttribute("aria-label","Social navigation");
     bar.className="socialNav";
     for(const [name,go] of [
-      ["Feed",()=>feed("discover")],["Following",()=>feed("following")],
+      ["Feed",()=>feed("discover")],["For you",()=>feed("recommended")],["Following",()=>feed("following")],
       ["Stories",()=>feed("stories")],["Clips",()=>feed("clips")],
+      ["Live",extras.live],["Groups",()=>extras.groups()],
       ["People",()=>people()],["Inbox",()=>inbox()],["Activity",activity],["Saved",()=>feed("saved")],
       ["Profile",()=>feed("profile",profile().id)],["+ Create",compose]
     ]) {
@@ -112,6 +114,7 @@
   }
   async function activity() {
     const id=begin("Activity");
+    extras.push();
     button("Follow requests",()=>people("requests"));
     button("Refresh",activity);
     const events=await social("activity");
@@ -179,9 +182,10 @@
     file.type="file";file.multiple=true;file.accept="image/jpeg,image/png,image/webp,video/mp4,video/webm";
     file.setAttribute("aria-label","Add a photo or video");
     hint("Attach 1–5 photos to a post, one MP4/WebM video or one story file. Up to 1.5 MB total. Include a text description or transcript. Strip private video metadata before uploading. Only post with permission.");
+    const studio=postEditor(file,extras.own);
     const save=button("Publish",async()=>{
       if (!caption.value.trim()) throw Error("Add text or a description.");
-      const files=Array.from(file.files);
+      const files=studio.files();
       if(files.length>5 || files.reduce((sum,f)=>sum+f.size,0)>1500000)throw Error("Choose up to 5 files totaling 1.5 MB or less.");
       if(files.length>1 && (kind.value!=="post" || files.some(f=>!f.type.startsWith("image/"))))
         throw Error("Only photo posts can include multiple files.");
@@ -204,7 +208,7 @@
   }
   async function feed(view="discover",target=0,before=0,q="",who="") {
     const mine=view==="profile"&&target===profile().id;
-    const labels={discover:"Feed",following:"Following",stories:"Stories",clips:"Clips",
+    const labels={recommended:"For you",discover:"Feed",following:"Following",stories:"Stories",clips:"Clips",
       saved:"Saved",reports:"Reports",comments:"Comments",chat:"Messages",post:"Post",profile:"Profile"};
     const id=begin(labels[view]);
     const refresh=()=>feed(view,target,before,q,who);
@@ -219,6 +223,7 @@
       button("Blocked",()=>people("blocked"));
     } else if(who)title("@"+who);
     if(view==="discover") search("Search posts or #topics",q,value=>feed(view,0,0,value));
+    if(view==="recommended")hint("Recent posts ranked by your follows, likes and saves. Feed stays chronological.");
     if(view==="stories")hint("Stories disappear after 24 hours.");
     if(view==="chat"){
       hint("Only mutual followers can send. Messages are stored on the server. Reported messages can be reviewed by admins. Do not share medical information.");
@@ -242,6 +247,7 @@
       head.className="postHead";
       button("@"+post.handle,()=>feed("profile",post.owner,0,"",post.handle),head);
       node("small",stamp(post.created),head);
+      if(post.reason)node("small",post.reason,card);
       if(post.media){
         const img=post.photoCount>0||post.media.startsWith("image/");
         const media=node(img?"img":"video","",card);
@@ -310,9 +316,10 @@
       }
       if(post.canDelete)action("Delete","remove",post.id,card,refresh,"Delete this item and its comments?");
     }
-    if(rows.length===12)button("Older",()=>feed(view,target,rows.at(-1).id,q,who));
+    if(rows.length===12)button("Older",()=>feed(view,target,Math.min(...rows.map(p=>p.id)),q,who));
     if(before)button("Newest",()=>feed(view,target,0,q,who));
   }
+  const extras=socialExtras({social,begin,valid,profile,title,hint,field,stamp});
   $("social").onclick=safe(()=>open());
   const post=location.hash.match(/^#post=([0-9]{1,10})$/);
   if(post || location.hash==="#social")safe(()=>open(post?Number(post[1]):0))();

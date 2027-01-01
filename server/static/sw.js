@@ -1,11 +1,13 @@
 // Cache only public UI assets. Keep tokens, messages and API responses out.
-const version = "myear-public-v27";
+const version = "myear-public-v28";
 const paths = [
   "/",
   "/my-ear.svg",
   "/app.webmanifest",
   "/app.js",
   "/progress.js",
+  "/social-plus.js",
+  "/editor.js",
   "/social.js",
   "/guide.js",
   "/mitra.css",
@@ -79,4 +81,14 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request).catch(() => caches.match(url.pathname)),
   );
+});
+self.addEventListener("push",event=>{
+  event.waitUntil(self.registration.showNotification("MY-EAR",{
+    body:"You have new activity. Open Social to check your messages, groups and updates.",
+    tag:"myear-social",icon:"/my-ear.png"
+  }));
+});
+self.addEventListener("notificationclick",event=>{
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/#social"));
 });

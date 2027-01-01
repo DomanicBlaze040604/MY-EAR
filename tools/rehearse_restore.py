@@ -10,6 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
 from restore_drill import restore
 
 fixture = {
+    "circles": [{"id":1,"owner":8,"name":"Practice","created":10}],
+    "circle_members": [{"circle":1,"member":8,"accepted":True}],
+    "circle_messages": [{"id":2,"circle":1,"author":8,"body":"Hello","created":12}],
     "profiles": [{"owner":8,"handle":"exercise","bio":"","private":True,"created":10}],
     "social_items": [{"id":5,"owner":8,"kind":"post","body":"practice","mime":None,"media":None,
                       "parent":None,"peer":None,"created":10}],
@@ -44,4 +47,6 @@ with psycopg.connect(host="127.0.0.1", user="postgres", dbname="myear_restore_fi
         SELECT nextval('myear.users_id_seq'), nextval('myear.slots_id_seq'),
                nextval('myear.posts_id_seq'), (SELECT count(*) FROM myear.cache)
     """).fetchone() == (9, 5, 4, 0)
-print("Fictional database restored with links, sequences and empty cache verified.")
+
+    assert db.execute("SELECT body FROM myear.circle_messages WHERE circle=1").fetchone()==("Hello",)
+print("Fictional database restored with links, groups, sequences and empty cache verified.")

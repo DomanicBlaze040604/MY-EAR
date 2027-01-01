@@ -443,6 +443,9 @@ def test_social_access(api, monkeypatch):
     assert action(b, "remove", reply).is_success
     assert publish(b, "message", "Private", peer=aid).status_code == 403
     assert action(a, "follow", bid).is_success
+    check_social_extras(api,monkeypatch,a,b,c,bid)
+    assert read(b,"recommended")[0]["reason"]=="You follow this creator"
+    assert post not in [row["id"] for row in read(c,"recommended")]
     message = publish(b, "message", "Private", peer=aid).json()["id"]
     assert read(a, "chat", bid)[0]["id"] == message
     assert api.get(base+"inbox",headers=a).json()[0]["preview"]=="Private"
@@ -534,3 +537,59 @@ def test_readiness(api,monkeypatch):
     monkeypatch.setattr(main.cache,"ping",offline)
     res=api.get("/api/ready")
     assert res.status_code==503 and "private state" not in res.text
+
+
+def check_social_extras(api,monkeypatch,a,b,c,bid):
+    import social_plus
+    base="/api/social/"
+    def post(who,path,**data):
+        return api.post(base+path,json=data,headers=who)
+    def get(who,path):
+        return api.get(base+path,headers=who)
+    handle=get(b,"me").json()["profile"]["handle"]
+    assert post(c,"groups",handles=[handle],name="Room").status_code==403
+    assert post(b,"push",endpoint="https://fcm.googleapis.com.example.org/foo",enabled=True).status_code==422
+    assert post(b,"push",endpoint="https://localhost/unsafe",enabled=True).status_code==422
+    key=post(b,"push/key").json()["key"]
+    assert len(key)==87 and key==post(a,"push/key").json()["key"]
+    calls=[]
+    def send(url,**kwargs):
+        assert kwargs["content"]==b"" and kwargs["follow_redirects"] is False
+        assert kwargs["headers"]["Authorization"].endswith("k="+key)
+        calls.append(url)
+        return type("Gone",(),{"status_code":410})()
+    monkeypatch.setattr(social_plus.httpx,"post",send)
+    url="https://fcm.googleapis.com/fcm/send/test-"+secrets.token_hex(8)
+    assert post(b,"push",endpoint=url,enabled=True).is_success
+    assert post(a,"push",endpoint=url,enabled=False).status_code==409
+    g="groups/"+str(post(a,"groups",name="Private",handles=["@"+handle]).json()["id"])
+    assert calls==[url]
+    assert not get(b,"groups").json()[0]["joined"]
+    assert get(b,g).status_code==403 and get(c,g).status_code==404
+    assert post(c,g,action="join").status_code==404
+    assert post(b,g,action="send",body="No").status_code==403
+    assert post(b,g,action="join").is_success
+    assert post(a,g,action="send",body="Welcome").is_success
+    assert calls==[url]
+    assert get(b,g).json()["messages"][0]["body"]=="Welcome"
+    assert post(b,g,action="delete").status_code==403
+    assert post(a,g,action="remove",member=bid).is_success
+    assert get(b,g).status_code==404
+    assert post(a,g,action="delete").is_success and get(a,g).status_code==404
+    sid=post(a,"live",title="Practice").json()["id"]
+    path=f"live/{sid}"
+    assert get(b,"live").json()[0]["id"]==sid
+    assert not get(c,"live").json()
+    assert post(c,path,action="watch").status_code==404
+    seat=post(b,path,action="watch").json()["seat"]
+    assert post(b,path,action="end").status_code==403
+    assert post(a,path,action="poll").json()["audience"][0]["handle"]==handle
+    assert post(b,path,action="offer",seat=seat,sdp="v=0\r\ntest").status_code==403
+    assert post(a,path,action="offer",seat=seat,sdp="v=0\r\noffer").is_success
+    assert post(b,path,action="poll",seat=seat).json()["offer"]=="v=0\r\noffer\r\n"
+    assert post(b,path,action="answer",seat=seat,sdp="v=0\r\nanswer").is_success
+    assert post(a,path,action="poll").json()["audience"][0]["answer"]=="v=0\r\nanswer\r\n"
+    assert post(b,path,action="leave",seat=seat).is_success
+    assert post(a,path,action="poll").json()["audience"]==[]
+    assert post(a,path,action="end").is_success
+    assert post(b,path,action="watch").status_code==404

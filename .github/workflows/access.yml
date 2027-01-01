@@ -62,6 +62,7 @@ jobs:
           node tools/translate.cjs
           node tools/account.cjs
           node tools/inbox.cjs
+          node tools/social-plus.cjs
           node tools/browser.cjs
           node tools/visit.cjs
           node tools/family.cjs

@@ -19,6 +19,9 @@ begin
     'posts', coalesce((select jsonb_agg(p) from myear.posts p),'[]'),
     'progress', coalesce((select jsonb_agg(p) from myear.progress p),'[]'),
     'profiles', coalesce((select jsonb_agg(p) from myear.profiles p),'[]'),
+    'circles', coalesce((select jsonb_agg(g) from myear.circles g),'[]'),
+    'circle_members', coalesce((select jsonb_agg(g) from myear.circle_members g),'[]'),
+    'circle_messages', coalesce((select jsonb_agg(g) from myear.circle_messages g),'[]'),
     'social_items', coalesce((select jsonb_agg(i) from myear.social_items i where i.kind <> 'story'),'[]'),
     'social_edges', coalesce((select jsonb_agg(e) from myear.social_edges e where e.item is null
       or exists(select 1 from myear.social_items i where i.id=e.item and i.kind <> 'story')),'[]')
@@ -28,3 +31,7 @@ revoke execute on function myear_recovery.snapshot() from public;
 select myear_recovery.snapshot();
 select cron.schedule('myear-snapshot','30 20 * * *','select myear_recovery.snapshot()');
 select cron.schedule('myear-expire-stories','17 * * * *',$job$delete from myear.social_items where kind='story' and created<=extract(epoch from now())::bigint-86400$job$);
+select cron.schedule('myear-expire-social-live','*/5 * * * *',$job$
+  delete from myear.audience where expires<=extract(epoch from now())::bigint;
+  delete from myear.broadcasts where expires<=extract(epoch from now())::bigint;
+$job$);

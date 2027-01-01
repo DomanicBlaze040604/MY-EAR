@@ -6,7 +6,7 @@ import re
 from io import BytesIO
 from typing import Literal
 
-from fastapi import Depends, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, and_, or_, select, delete, func, text
 from sqlalchemy.exc import IntegrityError
@@ -173,6 +173,13 @@ def install_social(app, Base, current, session, limit, now):
         return select(Edge.peer).where(Edge.owner==me,Edge.action=="block").union(
             select(Edge.owner).where(Edge.peer==me,Edge.action=="block"))
 
+    if __package__:
+        from .social_plus import install_extras
+    else:
+        from social_plus import install_extras
+    notify = install_extras(app, Base, current, session, limit, now, Profile, Edge,
+                            need_profile, denied, exclusions, commit)
+
     @app.get("/api/social/people")
     def people(view: Literal["search","followers","following","requests","blocked"]="search",
                q: str=Query("",max_length=24), after: int=Query(0,ge=0,le=2147483647),
@@ -200,7 +207,7 @@ def install_social(app, Base, current, session, limit, now):
                      mutual=outgoing.get(p.owner)=="follow" and p.owner in incoming) for p in profiles]
 
     @app.post("/api/social/publish")
-    def publish(body: Publication, request: Request, user=Depends(current), db: Session=Depends(session)):
+    def publish(body: Publication, bg: BackgroundTasks, request: Request, user=Depends(current), db: Session=Depends(session)):
         me=need_profile(db,user)
         limit(request,"social",30)
         if (body.kind=="message") != bool(body.peer) or (body.kind=="reply") != bool(body.parent):
@@ -234,6 +241,9 @@ def install_social(app, Base, current, session, limit, now):
                    parent=body.parent,peer=body.peer,created=now())
         db.add(entry)
         commit(db)
+        recipient = body.peer if body.kind=="message" else parent.owner if body.kind=="reply" else None
+        if recipient and recipient!=me:
+            bg.add_task(notify,[recipient])
         return {"id":entry.id}
 
     @app.post("/api/social/edit")
@@ -264,7 +274,7 @@ def install_social(app, Base, current, session, limit, now):
                      sent=i.owner==me,created=i.created,preview=i.body[:90]) for i,h in rows]
 
     @app.get("/api/social/feed")
-    def feed(view: Literal["discover","following","stories","clips","profile","saved","comments","chat","reports","post"]="discover",
+    def feed(view: Literal["discover","recommended","following","stories","clips","profile","saved","comments","chat","reports","post"]="discover",
              target: int=Query(0,ge=0,le=2147483647), before: int=Query(2147483647,gt=0,le=2147483647),
              q: str=Query("",max_length=60),user=Depends(current),db: Session=Depends(session)):
         me=need_profile(db,user)
@@ -298,6 +308,8 @@ def install_social(app, Base, current, session, limit, now):
                     stmt=stmt.where(Item.kind=="clip")
                 if view=="profile":
                     stmt=stmt.where(Item.owner==target)
+                if view=="recommended":
+                    stmt=stmt.where(Item.owner!=me)
                 if view=="following":
                     stmt=stmt.where(Item.owner.in_(follows))
                 if view=="saved":
@@ -311,7 +323,24 @@ def install_social(app, Base, current, session, limit, now):
         counts=dict(db.execute(select(Item.parent,func.count()).where(
             Item.parent.in_(ids),Item.owner.not_in(hidden)).group_by(Item.parent)).all())
         flags=set(db.execute(select(Edge.item,Edge.action).where(Edge.owner==me,Edge.item.in_(ids))).all())
+        reasons={}
+        if view=="recommended":
+            # Rank only this visible chronological page. The cursor remains its minimum ID.
+            authors={i.owner for i,_ in rows}
+            signals=db.execute(select(Edge.peer,Edge.action,func.count()).where(
+                Edge.owner==me,Edge.peer.in_(authors),Edge.action.in_(["like","follow","save"])
+            ).group_by(Edge.peer,Edge.action))
+            weights={"follow":5,"save":3,"like":1}
+            scores={}
+            for author,action,count in signals:
+                scores[author]=scores.get(author,0)+weights[action]*min(count,4)
+                if action=="follow":
+                    reasons[author]="You follow this creator"
+                else:
+                    reasons.setdefault(author,"You liked or saved their posts")
+            rows.sort(key=lambda row:scores.get(row[0].owner,0),reverse=True)
         return [dict(id=i.id,kind=i.kind,body=i.body,handle=handle,owner=i.owner,
+                     reason=reasons.get(i.owner,"Recent post") if view=="recommended" else None,
                      photoCount=int(i.mime.split("/")[1]) if i.mime and i.mime.startswith("album/") else 0,
                      created=i.created,media=i.mime,likes=likes.get(i.id,0),comments=counts.get(i.id,0),
                      liked=(i.id,"like") in flags,saved=(i.id,"save") in flags,
@@ -371,13 +400,15 @@ def install_social(app, Base, current, session, limit, now):
         return Response(raw,media_type=mime,headers=headers)
 
     @app.post("/api/social/action")
-    def action(body: Action, request: Request, user=Depends(current), db: Session=Depends(session)):
+    def action(body: Action, bg: BackgroundTasks, request: Request, user=Depends(current), db: Session=Depends(session)):
         limit(request,"reactions",75)
         me=need_profile(db,user)
         a,t=body.action,body.target
         def put(a,owner,peer,item=None):
             k=key(a,owner,item or peer)
             if not db.get(Edge,k):
+                if a in ("like","request","follow") and owner==me and peer!=me:
+                    bg.add_task(notify,[peer])
                 db.add(Edge(key=k,owner=owner,peer=peer,action=a,item=item,created=now()))
         def drop(a,owner,target):
             db.execute(delete(Edge).where(Edge.key==key(a,owner,target)))
