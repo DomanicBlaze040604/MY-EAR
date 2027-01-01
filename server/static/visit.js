@@ -254,6 +254,7 @@ async function startVisit(slot) {
     live = liveConversation(root, {
       video: selfVideo,
       send: sendText,
+      sharingCaptions: () => !!dictation,
       micBusy: () =>
         !!dictation || local.getAudioTracks()[0]?.enabled === false,
     });

@@ -215,6 +215,8 @@ function liveConversation(root, call = null) {
   }
   showWords();
   function display(words) {
+    // Keep the current options stable while the user is choosing by keyboard.
+    if (words.length && alternatives.contains(document.activeElement)) return;
     if (words.join("|") === guesses.join("|")) return;
     guesses = words;
     alternatives.replaceChildren();
@@ -226,6 +228,7 @@ function liveConversation(root, call = null) {
           const line = [signed.value.trim(), word].filter(Boolean).join(" ");
           if (line.length > 500) return inform("Shorten the message first.");
           signed.value = line;
+          start.focus({preventScroll:true});
           if (speakPicks.checked) say(word);
         },
         alternatives,
@@ -308,7 +311,10 @@ function liveConversation(root, call = null) {
             if (words?.length)
               status.textContent = "Possible words · tap to accept";
           }
-          if (guesses.length && now - lastSeen > 4000) display([]);
+          if (guesses.length && now - lastSeen > 4000 && !alternatives.contains(document.activeElement)) {
+            display([]);
+            status.textContent = "Show your hands to continue signing.";
+          }
           timer = setTimeout(tick, 95);
         } catch {
           stopCamera();
@@ -507,7 +513,7 @@ function liveConversation(root, call = null) {
     incoming.className = "liveCaption";
 
     lookup(message, true);
-    if (voiced.checked && !speech && !call.micBusy()) {
+    if (voiced.checked && !speech && !call.sharingCaptions()) {
       try {
         readAloud(message);
       } catch (e) {

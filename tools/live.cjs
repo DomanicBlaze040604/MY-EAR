@@ -145,7 +145,7 @@ if (process.env.UNIT_ONLY) process.exit(0);
         await page
           .getByText("Connected · 1 remote")
           .waitFor({ timeout: 45000 });
-        await click("Live conversation", page);
+        await page.locator("#body").getByRole("button",{name:"Live conversation",exact:true}).click();
       }),
     );
     await click("Start live signs");
