@@ -1,12 +1,32 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const { liveWindows } = require("../server/static/live.js");
+const { liveWindows, stableSign } = require("../server/static/live.js");
 const hand = (x) => [
   Array.from({ length: 21 }, (_, i) => ({
     x: x + i * 0.003,
     y: 0.4 + (i % 5) * 0.02,
   })),
 ];
+const stable = stableSign();
+const word = { label: "Hello", score: 0.91 };
+assert.equal(stable(word, 0), undefined);
+assert.equal(stable(word, 350), undefined);
+assert.equal(stable({ label: "Hello", score: 0.12 }, 700), undefined);
+assert.equal(stable(word, 1050), undefined);
+assert.equal(stable(word, 1400), undefined);
+assert.equal(stable(word, 1750), "Hello");
+assert.equal(stable(word, 2100), undefined);
+assert.equal(stable(word, 3050), undefined);
+assert.equal(stable(word, 3400), undefined);
+assert.equal(stable(word, 3750), "Hello");
+let auto = [];
+const rolling = liveWindows(
+  () => [word],
+  (key) => auto.push(key),
+);
+for (let i = 0; i < 33; i++)
+  rolling(hand(0.1 + (i % 12) * 0.03), 1000 + i * 100);
+assert.deepEqual(auto, ["Hello"]);
 let calls = 0;
 const score = liveWindows((frames) => {
   assert(frames.length <= 18);
@@ -110,6 +130,25 @@ if (process.env.UNIT_ONLY) process.exit(0);
         .locator(".liveConversation video")
         .evaluate((v) => v.srcObject === null),
     );
+    await click("Clear signed text");
+    // Exercise the hands-free UI with deterministic high scoring windows.
+    await p.evaluate(() => {
+      window.originalRank = rankWords;
+      rankWords = () => [{ label: "Hello", score: 0.97 }];
+    });
+    await p.getByLabel("Add repeated predictions to my draft").check();
+    await p.getByLabel("Speak automatic guesses aloud").check();
+    await click("Start live signs");
+    await p.waitForFunction(
+      () =>
+        document.querySelector('[aria-label="Live signed message"]').value ===
+        "Hello",
+    );
+    assert.equal(await p.evaluate(() => window.testVoice), "Hello");
+    await click("Stop live signs");
+    await p.evaluate(() => {
+      rankWords = window.originalRank;
+    });
     await click("Start live speech");
     await p.getByText("2 matched", { exact: true }).waitFor();
     assert.equal(await p.locator(".liveConversation iframe").count(), 0);
@@ -137,6 +176,11 @@ if (process.env.UNIT_ONLY) process.exit(0);
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
     await p.keyboard.press("Escape");
+    if (process.env.IN_PERSON_ONLY) {
+      assert.deepEqual(errors, []);
+      console.log("In-person live reader passed");
+      return;
+    }
     await p.locator("#family").click();
     await g.goto(await p.getByLabel("Guest link").inputValue());
     await Promise.all(
@@ -145,12 +189,15 @@ if (process.env.UNIT_ONLY) process.exit(0);
         await page
           .getByText("Connected · 1 remote")
           .waitFor({ timeout: 45000 });
-        await page.locator("#body").getByRole("button",{name:"Live conversation",exact:true}).click();
+        await page
+          .locator("#body")
+          .getByRole("button", { name: "Live conversation", exact: true })
+          .click();
       }),
     );
     await click("Start live signs");
     await p.locator(".liveOptions button").first().waitFor();
-    assert.equal(await p.evaluate(() => window.gumCount), 2);
+    assert.equal(await p.evaluate(() => window.gumCount), 3);
     await click("Stop live signs");
     assert.equal(
       await p

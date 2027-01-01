@@ -12,7 +12,7 @@ Four Hindi and English exercises cover word order, listening to similar sounds, 
 
 ## Live conversation
 
-- **[Live conversation](https://my-ear-access.vercel.app/#live)** runs in person and in MY-EAR calls. Choose from live sign suggestions, edit the text, speak selected words or the whole draft, and send confirmed text to call participants. Speech and typing update matching ISLRTC signs. Optional playback uses inline videos. Missing words are shown. The other person may enable spoken playback of received text.
+- **[Live conversation](https://my-ear-access.vercel.app/#live)** runs in person and in MY-EAR calls. Choose from live sign suggestions, edit the text, speak selected words or the whole draft, and send confirmed text to call participants. Optional hands-free drafting appends repeated strong predictions. In person you can also opt into immediate speech for provisional words. Speech and typing update matching ISLRTC signs. Optional playback uses inline videos. Missing words are shown. The other person may enable spoken playback of received text.
 - **[Combine signs](https://my-ear-access.vercel.app/#combine)** separates movements in a short recording without mandatory pauses. Replay, split, merge, correct and append words. Personal movement labels can be saved in an encrypted file. Only 4 of 356 artificially joined triples had every first choice correct. Review each word.
 - **[Live signing](https://my-ear-access.vercel.app/#signcall)** lets you invite a trusted signer to an open-ended video conversation. The default video stream has no microphone. Type an interpretation and review it before speaking it. The service does not supply interpreters.
 

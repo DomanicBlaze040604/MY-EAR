@@ -1,12 +1,38 @@
 "use strict";
 
 // A bounded rolling window keeps camera latency independent of call length.
-// Predictions are provisional. A new window never sends, speaks or overwrites a turn.
+// Predictions are provisional. A new window never sends a turn.
 const liveChange =
   typeof module !== "undefined"
     ? require("./sequence.js").signChange
     : signChange;
-function liveWindows(rank) {
+// A short gap resets the evidence. Repeating a word requires a deliberate
+// release or a different accepted word. Scores are uncalibrated model outputs.
+function stableSign() {
+  let word,
+    count = 0,
+    last,
+    previous = 0;
+  return (best, time) => {
+    if (time - previous > 850) {
+      count = 0;
+      last = null;
+    }
+    previous = time;
+    if (!best || best.score < 0.85) {
+      count = 0;
+      return;
+    }
+    if (word !== best.label) count = 0;
+    word = best.label;
+    if (++count >= 3 && word !== last) {
+      last = word;
+      return word;
+    }
+  };
+}
+function liveWindows(rank, onStable = () => {}) {
+  let accept = stableSign();
   let frames = [],
     lastSeen = 0,
     previous = 0;
@@ -14,6 +40,7 @@ function liveWindows(rank) {
     if (time - lastSeen > 470) {
       frames = [];
       previous = 0;
+      accept = stableSign();
     }
     if (!hands.length) return;
     lastSeen = time;
@@ -29,9 +56,13 @@ function liveWindows(rank) {
     const sample = frames.map((f) => f.hands);
     if (
       !sample.some((frame, i) => i && liveChange(sample[i - 1], frame) > 0.06)
-    )
+    ) {
+      accept(null, time);
       return [];
+    }
     const scores = rank(sample);
+    const stable = accept(scores[0], time);
+    if (stable) onStable(stable);
     return scores[0]?.score >= 0.1
       ? scores.slice(0, 3).map((r) => r.label)
       : [];
@@ -181,6 +212,52 @@ function liveConversation(root, call = null) {
   signed.placeholder = "Tap a suggestion or type";
   signed.setAttribute("aria-label", "Live signed message");
   const speakPicks = option(signer, "Speak each word I choose");
+  const handsFree = option(signer, "Add repeated predictions to my draft");
+  const voiceGuesses = call
+    ? null
+    : option(signer, "Speak automatic guesses aloud");
+  if (voiceGuesses) voiceGuesses.disabled = true;
+  const warning = text(
+    "p",
+    "Experimental. Repeated guesses can be wrong. Lower your hands briefly to repeat a word. Nothing is sent automatically.",
+    signer,
+  );
+  warning.className = "fine";
+  warning.hidden = true;
+  handsFree.onchange = () => {
+    warning.hidden = !handsFree.checked;
+    if (voiceGuesses) {
+      voiceGuesses.disabled = !handsFree.checked;
+      if (!handsFree.checked) {
+        voiceGuesses.checked = false;
+        window.speechSynthesis?.cancel();
+      }
+    }
+  };
+  if (voiceGuesses)
+    voiceGuesses.onchange = () => {
+      if (voiceGuesses.checked) stopSpeech();
+      else window.speechSynthesis?.cancel();
+    };
+  function suggested(word) {
+    if (
+      !handsFree.checked ||
+      document.activeElement === signed ||
+      signed.value.length >= 500
+    )
+      return;
+    const next = [signed.value.trim(), label(word)].filter(Boolean).join(" ");
+    if (next.length > 500) return;
+    signed.value = next;
+    if (voiceGuesses?.checked && !speech) {
+      try {
+        readAloud(label(word));
+      } catch (e) {
+        voiceGuesses.checked = false;
+        inform(e.message);
+      }
+    }
+  }
   button("Speak signed message", () => say(signed.value), signer);
   if (call)
     button(
@@ -228,7 +305,7 @@ function liveConversation(root, call = null) {
           const line = [signed.value.trim(), word].filter(Boolean).join(" ");
           if (line.length > 500) return inform("Shorten the message first.");
           signed.value = line;
-          start.focus({preventScroll:true});
+          start.focus({ preventScroll: true });
           if (speakPicks.checked) say(word);
         },
         alternatives,
@@ -237,6 +314,10 @@ function liveConversation(root, call = null) {
   }
   function stopCamera() {
     cameraEpoch++;
+    if (voiceGuesses?.checked) {
+      voiceGuesses.checked = false;
+      window.speechSynthesis?.cancel();
+    }
     clearTimeout(timer);
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
@@ -289,7 +370,10 @@ function liveConversation(root, call = null) {
         await video.play();
       }
       if (!valid()) return;
-      const analyze = liveWindows((frames) => rankWords(frames, model));
+      const analyze = liveWindows(
+        (frames) => rankWords(frames, model),
+        suggested,
+      );
       status.textContent = "Signing live · choose a word, then keep signing.";
       let lastFrame = -1,
         lastSeen = 0;
@@ -311,7 +395,11 @@ function liveConversation(root, call = null) {
             if (words?.length)
               status.textContent = "Possible words · tap to accept";
           }
-          if (guesses.length && now - lastSeen > 4000 && !alternatives.contains(document.activeElement)) {
+          if (
+            guesses.length &&
+            now - lastSeen > 4000 &&
+            !alternatives.contains(document.activeElement)
+          ) {
             display([]);
             status.textContent = "Show your hands to continue signing.";
           }
@@ -462,6 +550,7 @@ function liveConversation(root, call = null) {
         "Stop call captions first and enable your microphone if muted.",
       );
     window.speechSynthesis?.cancel();
+    if (voiceGuesses) voiceGuesses.checked = false;
     const session = new listen();
     session.lang = language.value;
     session.continuous = true;
@@ -559,7 +648,7 @@ function openLive() {
   );
   liveConversation(node("div", ""));
 }
-if (typeof module !== "undefined") module.exports = { liveWindows };
+if (typeof module !== "undefined") module.exports = { liveWindows, stableSign };
 else {
   $("live").onclick = safe(openLive);
   if (location.hash === "#live") openLive();
