@@ -52,7 +52,7 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 | Meetings | Share audio from an authorized browser tab, including a meeting or video | Synthetic audio track. Browser support varies. No native Zoom or Meet bot. Local files use the separate subtitle tool. |
 | Classroom | Projector layout and large type | Browser |
 | Personal video calls | Two seats, invitation link, camera, mic, chat, optional shared speech captions and host termination | Two Chromium sessions with synthetic media. Requires a viable direct network path. No telephone network integration. |
-| [Mitra guide](https://my-ear-access.vercel.app/#guide) | Bilingual search, highlighted walkthrough, progress, optional speech outside rooms and separate phone guide | 33 home topics and 14 room stops. Local search over authored explanations. Flutter includes offline phone help. |
+| [Mitra guide](https://my-ear-access.vercel.app/#guide) | Bilingual search, highlighted walkthrough, progress, optional speech outside rooms and separate phone guide | 34 home topics and 14 room stops. Local search over authored explanations. Flutter includes offline phone help. |
 | Accessibility | Responsive layouts, contrast toggle, keyboard controls, live regions, reduced motion | Desktop and mobile viewport checks. No formal WCAG audit. |
 | 3D visualizer | Rotate, drag, change height and respond to microphone volume | Browser |
 | Offline | Cached web shell, phrase cards and local Hindi lookup after first load | Browser offline reload. Live sessions require connectivity. |

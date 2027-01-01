@@ -8,7 +8,7 @@
 
 [Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Live conversation](https://my-ear-access.vercel.app/#live) · [ISL conversation](https://my-ear-access.vercel.app/#conversation) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Social](https://my-ear-access.vercel.app/#social) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
 
-**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 33 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
+**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 34 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
 
 **On iPhone**, open [MY-EAR](https://my-ear-access.vercel.app/) in Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if prompted and tap **Add**. Launch from the new icon and open **Translate → Read whole ISL signs**. Start the camera once while online and grant permission. The installed web app may have separate browser storage and permissions. This route works independently of native app signing and App Store review.
 
@@ -614,6 +614,7 @@ done
 | Evidence | Scope |
 | --- | --- |
 | [Account browser tests](tools/account.cjs) and [inbox](tools/inbox.cjs) | Recovery, independent-browser sync and conflict recovery, interrupted saves, albums, caption edits and mutual invitations |
+| [Social browser tests](tools/social-plus.cjs) | Group history after reload, edited photo dimensions, For you recommendations, audio export and a follower receiving live video and captions |
 | [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
 | [Offline camera](tools/offline-reader.cjs) | Home Screen metadata, real MediaPipe startup, synthetic camera, asset cache checks and disconnected reload |
 | [Live exchange](tools/live.cjs) · [combined signs](tools/sequence.cjs) | Synthetic hand tracking and speech, two browser peers, message delivery, muted autoplay selection, protected personal sign files and camera cleanup |
