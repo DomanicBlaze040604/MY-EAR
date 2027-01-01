@@ -10,6 +10,14 @@ The website is a pilot. Use fictional information to explore care and booking fl
 
 Four Hindi and English exercises cover word order, listening to similar sounds, tapping a syllable rhythm and recording a phrase for self-review. Single-skill and mixed sessions offer 3, 5, 8 or 10 rounds. Saved results support pause, resume, early finish, retries, a daily goal, a seven-day activity chart, streaks, skill trends and JSON export. Skips are separate. Signed-in web sessions, goals, scores and lesson results sync across devices. Guest results stay local until explicitly imported. The app checks for conflicting changes. No recordings are stored in the history. These games are not diagnostic or therapist-supervised.
 
+## Live conversation
+
+- **[Live conversation](https://my-ear-access.vercel.app/#live)** runs in person and in MY-EAR calls. Choose from live sign suggestions, edit the text, speak selected words or the whole draft, and send confirmed text to call participants. Speech and typing update matching ISLRTC signs. Optional playback uses inline videos. Missing words are shown. The other person may enable spoken playback of received text.
+- **[Combine signs](https://my-ear-access.vercel.app/#combine)** separates movements in a short recording without mandatory pauses. Replay, split, merge, correct and append words. Personal movement labels can be saved in an encrypted file. Only 4 of 356 artificially joined triples had every first choice correct. Review each word.
+- **[Live signing](https://my-ear-access.vercel.app/#signcall)** lets you invite a trusted signer to an open-ended video conversation. The default video stream has no microphone. Type an interpretation and review it before speaking it. The service does not supply interpreters.
+
+These tools do not automatically interpret unrestricted ISL or translate full spoken grammar into signing. The [README](README.md#live-conversation-for-two-people) covers controls, privacy and tests.
+
 ## Translate
 
 [Open Translate](https://my-ear-access.vercel.app/#translate) on the web. No account required.
@@ -44,7 +52,7 @@ On iPhone, open the live site in Safari and choose **Share → Add to Home Scree
 | Meetings | Share audio from an authorized browser tab, including a meeting or video | Synthetic audio track. Browser support varies. No native Zoom or Meet bot. Local files use the separate subtitle tool. |
 | Classroom | Projector layout and large type | Browser |
 | Personal video calls | Two seats, invitation link, camera, mic, chat, optional shared speech captions and host termination | Two Chromium sessions with synthetic media. Requires a viable direct network path. No telephone network integration. |
-| [Mitra guide](https://my-ear-access.vercel.app/#guide) | Bilingual search, highlighted walkthrough, progress, optional speech outside rooms and separate phone guide | 32 home topics and 14 room stops. Local search over authored explanations. Flutter includes offline phone help. |
+| [Mitra guide](https://my-ear-access.vercel.app/#guide) | Bilingual search, highlighted walkthrough, progress, optional speech outside rooms and separate phone guide | 33 home topics and 14 room stops. Local search over authored explanations. Flutter includes offline phone help. |
 | Accessibility | Responsive layouts, contrast toggle, keyboard controls, live regions, reduced motion | Desktop and mobile viewport checks. No formal WCAG audit. |
 | 3D visualizer | Rotate, drag, change height and respond to microphone volume | Browser |
 | Offline | Cached web shell, phrase cards and local Hindi lookup after first load | Browser offline reload. Live sessions require connectivity. |

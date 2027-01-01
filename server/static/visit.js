@@ -58,14 +58,19 @@ function saveAppointment(slot) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
-function familyCall(key, invite) {
-  const slot = { id: 0, key, invite, interpreterAssigned: false };
+function familyCall(key, invite, signing = false) {
+  const slot = { id: 0, key, invite, signing, interpreterAssigned: false };
   visitLobby(slot);
 }
 $("family").onclick = safe(async () => {
   const keys = await api("calls", {});
   familyCall(keys.host, location.origin + "/#call=" + keys.guest);
 });
+if (/^#interpret=[a-zA-Z0-9_-]{32}$/.test(location.hash)) {
+  const key = location.hash.slice(11);
+  history.replaceState(null, "", "/");
+  familyCall(key, null, true);
+}
 if (/^#call=[a-zA-Z0-9_-]{32}$/.test(location.hash)) {
   const key = location.hash.slice(6);
   history.replaceState(null, "", "/");
@@ -86,7 +91,15 @@ function invitation(slot) {
 function visitLobby(slot) {
   show("Before you join");
   if (slot.key) {
-    node("strong", "Personal video call");
+    node("strong", slot.signing ? "Live signing" : "Personal video call");
+    if (slot.signing) {
+      node(
+        "p",
+        slot.invite
+          ? "Send the link privately to your signing partner. They can sign back or type an interpretation."
+          : "You’ve been invited to sign or interpret. Agree on roles with your partner before sharing any details.",
+      );
+    }
     node(
       "p",
       "Only share this link with one trusted person. Anyone with the link can take the guest seat, including after a guest leaves. Verify who joined before sharing details. The link expires after an hour. Use the same Wi-Fi if your networks block a direct connection.",
@@ -103,7 +116,9 @@ function visitLobby(slot) {
   }
   node(
     "p",
-    "Calls share your camera, microphone and network address directly with participants. Text is sent through the peer connection. MY-EAR does not record calls.",
+    slot.signing
+      ? "This call shares your video and network address directly with your partner. Joining uses no microphone. Optional speech dictation may send audio to your browser’s speech service. Only join with someone you trust. A participant can record what they see."
+      : "Calls share your camera, microphone and network address directly with participants. Text is sent through the peer connection. MY-EAR does not record calls.",
   );
   if (demo && !slot.key)
     node(
@@ -122,9 +137,12 @@ function visitLobby(slot) {
 async function startVisit(slot) {
   stopAudio();
   const startPanel = body.lastElementChild;
+  const signing = slot.signing;
   const local = await navigator.mediaDevices.getUserMedia({
-    audio: true,
-    video: true,
+    audio: !signing,
+    video: signing
+      ? { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }
+      : true,
   });
   const release = () => local.getTracks().forEach((t) => t.stop());
   if (!modal.open || !startPanel.isConnected) return release();
@@ -142,6 +160,7 @@ async function startVisit(slot) {
   }
   const { peer, role, iceServers } = session;
   const peers = new Map();
+  let callRoot, live;
   let running = true,
     timeout,
     dictation;
@@ -156,15 +175,31 @@ async function startVisit(slot) {
     if (!running) return;
     running = false;
     dictation?.abort();
+    live?.close();
+    live = null;
     clearTimeout(timeout);
     release();
     for (const id of peers.keys()) drop(id);
     window.removeEventListener("pagehide", end);
-    modal.classList.remove("call");
+    modal.classList.remove("call", "signingCall");
+    if (signing) {
+      window.speechSynthesis?.cancel();
+      if (callRoot?.isConnected) body.replaceChildren();
+    }
     sendRequest("poll", { peer, leave: true }).catch(() => {});
   }
   if (!modal.open || !startPanel.isConnected) return end();
-  show(slot.key ? "Personal video call" : "Video visit");
+  show(
+    signing ? "Live signing" : slot.key ? "Personal video call" : "Video visit",
+  );
+  if (signing) {
+    modal.classList.add("signingCall");
+    callRoot = node(
+      "p",
+      "Keep your hands and face in view. Type the meaning of a sign or send a reply. Your partner decides whether to speak it aloud.",
+    );
+    callRoot.className = "fine";
+  }
   invitation(slot);
   modal.classList.add("call");
   modal.addEventListener("close", end, { once: true });
@@ -176,19 +211,26 @@ async function startVisit(slot) {
     const video = node("video", "", card);
     video.autoplay = true;
     video.playsInline = true;
-    video.muted = muted;
+    video.muted = muted || signing;
     video.setAttribute("aria-label", name);
     node("strong", name, card);
     return { card, video };
   }
-  tile("You · " + role, true).video.srcObject = local;
+  const selfVideo = tile("You · " + role, true).video;
+  selfVideo.srcObject = local;
   const status = node("p", "Waiting for another participant…");
   status.setAttribute("role", "status");
   for (const track of local.getTracks()) {
     const name = track.kind === "video" ? "camera" : "microphone";
     const toggle = button("Disable " + name, () => {
       track.enabled = !track.enabled;
-      if (track.kind === "audio" && !track.enabled) dictation?.abort();
+      if (!track.enabled) {
+        if (track.kind === "audio") {
+          dictation?.abort();
+          live?.stopSpeech();
+        }
+        if (track.kind === "video") live?.stopCamera();
+      }
       toggle.textContent = (track.enabled ? "Disable " : "Enable ") + name;
     });
   }
@@ -201,11 +243,51 @@ async function startVisit(slot) {
     button(slot.key ? "Leave call" : "Leave visit", () =>
       modal.close(),
     ).className = "primary";
+  const liveToggle = button("Live conversation", () => {
+    if (live) {
+      live.close();
+      live = null;
+      liveToggle.textContent = "Live conversation";
+      return;
+    }
+    const root = node("div", "", liveArea);
+    live = liveConversation(root, {
+      video: selfVideo,
+      send: sendText,
+      micBusy: () =>
+        !!dictation || local.getAudioTracks()[0]?.enabled === false,
+    });
+    liveToggle.textContent = "Close live conversation";
+    liveArea.scrollIntoView({ block: "nearest" });
+  });
+  liveToggle.className = "primary";
+  const liveArea = node("div", "");
   const chat = node("div", "");
   chat.className = "chat";
   chat.setAttribute("role", "log");
   function line(who, text) {
-    node("div", who + " · " + text, chat);
+    const entry = node("div", "", chat);
+    entry.dir = "auto";
+    if (signing) {
+      node("strong", who, entry);
+      node("p", text, entry);
+      if (who !== "You") {
+        button(
+          "Use in speech draft",
+          () => {
+            if (
+              spoken.value.trim() &&
+              spoken.value !== text &&
+              !confirm("Replace the current speech draft with this message?")
+            )
+              return;
+            spoken.value = text;
+            spoken.focus();
+          },
+          entry,
+        );
+      }
+    } else entry.textContent = who + " · " + text;
     if (chat.childElementCount > 100) chat.firstChild.remove();
     chat.scrollTop = chat.scrollHeight;
   }
@@ -213,8 +295,8 @@ async function startVisit(slot) {
   draft.setAttribute("aria-label", "Visit message");
   draft.placeholder = "Type a message";
   draft.maxLength = 500;
-  const send = button("Send message", () => {
-    const text = draft.value.trim();
+  function sendText(text) {
+    if (!running) throw Error("Call ended.");
     if (!text) return;
     if (
       !peers.size ||
@@ -223,52 +305,98 @@ async function startVisit(slot) {
       throw Error("Wait for participants to connect.");
     for (const p of peers.values()) p.channel.send(text);
     line("You", text);
-    draft.value = "";
     $("error").textContent = "";
+  }
+  const send = button("Send message", () => {
+    sendText(draft.value.trim());
+    draft.value = "";
   });
   draft.onkeydown = (e) => {
     if (e.key === "Enter") send.click();
   };
-  const lang = node("select", "");
-  lang.setAttribute("aria-label", "Live caption language");
-  node("option", "English (India)", lang).value = "en-IN";
-  node("option", "हिन्दी", lang).value = "hi-IN";
-  const captions = button("Share live captions", () => {
-    if (dictation) return dictation.stop();
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech)
-      throw Error("No speech service. Type in the visit chat instead.");
-    if (!local.getAudioTracks()[0].enabled)
-      throw Error("Enable your microphone first.");
-    if (
-      !confirm(
-        "With everyone's permission, share your finalized speech as text with visit participants? Your browser may send audio to its speech provider.",
+  let spoken;
+  if (signing) {
+    const shortcuts = node("div", "");
+    for (const value of [
+      "Please sign again",
+      "A little slower",
+      "समझ गया",
+      "फिर से दिखाएँ",
+    ]) {
+      button(
+        value,
+        () => {
+          draft.value = value;
+          draft.focus();
+        },
+        shortcuts,
+      );
+    }
+    node("h3", "Review interpretation");
+    node(
+      "p",
+      "Choose a received message and correct it before speaking. Speech uses your device’s voice service.",
+    ).className = "fine";
+    spoken = node("textarea", "");
+    spoken.maxLength = 500;
+    spoken.setAttribute("aria-label", "Speech draft");
+    button("Speak interpretation", () => readAloud(spoken.value)).className =
+      "primary";
+    button("Clear speech draft", () => {
+      window.speechSynthesis?.cancel();
+      spoken.value = "";
+    });
+    button("Clear my history", () => {
+      if (live) liveToggle.click();
+      chat.replaceChildren();
+      spoken.value = draft.value = "";
+      window.speechSynthesis?.cancel();
+    });
+  }
+  if (!signing) {
+    const lang = node("select", "");
+    lang.setAttribute("aria-label", "Live caption language");
+    node("option", "English (India)", lang).value = "en-IN";
+    node("option", "हिन्दी", lang).value = "hi-IN";
+    const captions = button("Share live captions", () => {
+      if (dictation) return dictation.stop();
+      const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Speech)
+        throw Error("No speech service. Type in the visit chat instead.");
+      if (!local.getAudioTracks()[0].enabled)
+        throw Error("Enable your microphone first.");
+      if (
+        !confirm(
+          "With everyone's permission, share your finalized speech as text with visit participants? Your browser may send audio to its speech provider.",
+        )
       )
-    )
-      return;
-    dictation = new Speech();
-    dictation.lang = lang.value;
-    dictation.continuous = true;
-    dictation.onresult = (e) => {
-      if (!running || !local.getAudioTracks()[0].enabled) return;
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (!e.results[i].isFinal) continue;
-        const text = e.results[i][0].transcript.slice(0, 500);
-        line("Your caption", text);
-        for (const remote of peers.values())
-          if (remote.channel?.readyState === "open") remote.channel.send(text);
-      }
-    };
-    dictation.onerror = (e) => {
-      if (running && e.error !== "aborted") inform(e.error);
-    };
-    dictation.onend = () => {
-      dictation = null;
-      captions.textContent = "Share live captions";
-    };
-    dictation.start();
-    captions.textContent = "Stop captions";
-  });
+        return;
+      live?.stopSpeech();
+      dictation = new Speech();
+      dictation.lang = lang.value;
+      dictation.continuous = true;
+      dictation.onresult = (e) => {
+        if (!running || !local.getAudioTracks()[0].enabled) return;
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (!e.results[i].isFinal) continue;
+          const text = e.results[i][0].transcript.slice(0, 500);
+          line("Your caption", text);
+          for (const remote of peers.values())
+            if (remote.channel?.readyState === "open")
+              remote.channel.send(text);
+        }
+      };
+      dictation.onerror = (e) => {
+        if (running && e.error !== "aborted") inform(e.error);
+      };
+      dictation.onend = () => {
+        dictation = null;
+        captions.textContent = "Share live captions";
+      };
+      dictation.start();
+      captions.textContent = "Stop captions";
+    });
+  }
   function broadcast(target, event, data) {
     return sendRequest("signal", {
       peer,
@@ -300,7 +428,11 @@ async function startVisit(slot) {
     const chatChannel = (channel) => {
       p.channel = channel;
       channel.onmessage = (e) => {
-        if (typeof e.data === "string") line(name, e.data.slice(0, 500));
+        if (running && peers.get(target) === p && typeof e.data === "string") {
+          const message = e.data.slice(0, 500);
+          line(name, message);
+          live?.receive(message);
+        }
       };
       channel.onopen = () =>
         (status.textContent =

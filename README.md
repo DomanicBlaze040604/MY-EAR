@@ -6,9 +6,9 @@
 
 **Free Hindi and English communication tools for Deaf and hard-of-hearing people, families, classrooms and clinics in India.**
 
-[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [ISL conversation](https://my-ear-access.vercel.app/#conversation) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Social](https://my-ear-access.vercel.app/#social) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
+[Open MY-EAR](https://my-ear-access.vercel.app/) · [Ask Mitra](https://my-ear-access.vercel.app/#guide) · [Live conversation](https://my-ear-access.vercel.app/#live) · [ISL conversation](https://my-ear-access.vercel.app/#conversation) · [Try Translate](https://my-ear-access.vercel.app/#translate) · [Speech games](https://my-ear-access.vercel.app/#practice) · [My progress](https://my-ear-access.vercel.app/#progress) · [Social](https://my-ear-access.vercel.app/#social) · [Feature checklist](FEATURES.md) · [Mobile setup](client/README.md) · [Build results](https://github.com/DomanicBlaze040604/MY-EAR/actions/workflows/access.yml)
 
-**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 32 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
+**First visit?** Tap the smiling ear **Ask Mitra** or choose **New here? Take a tour**. Browse 33 topics in English or हिन्दी. Search by feature, try “How do I play speech games?” or “बैटरी”, or follow the highlighted controls. Open a tool only when ready. Inside a caption room the guide switches to 14 room-specific controls. Close with Escape or × and resume from the saved step. Optional read-aloud outside rooms uses your device's speech service. The guide itself uses local keyword matching and saves language and tour position, without recording questions. Its content is in the offline cache after the first successful load.
 
 **On iPhone**, open [MY-EAR](https://my-ear-access.vercel.app/) in Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if prompted and tap **Add**. Launch from the new icon and open **Translate → Read whole ISL signs**. Start the camera once while online and grant permission. The installed web app may have separate browser storage and permissions. This route works independently of native app signing and App Store review.
 
@@ -41,6 +41,26 @@ Start a shared caption room, type a reply to speak aloud, fingerspell a message 
 ## Translate step by step
 
 Open [Translate](https://my-ear-access.vercel.app/#translate) or select **Translate** on the home page. Choose the direction you need.
+
+### Live conversation for two people
+
+[Open Live conversation](https://my-ear-access.vercel.app/#live) to use the tool in person. Inside a MY-EAR video call or visit, select **Live conversation** after joining. Each person controls their own camera analysis, microphone, voice playback and sign videos. This feature works inside MY-EAR. It cannot capture another app’s private call.
+
+1. Select English or हिन्दी. Choose **Start live signs** and show one of the 262 listed signs. Suggestions change as your hands move. Choose the word you meant and correct the draft. **Speak each word I choose** reads selected suggestions immediately. **Speak signed message** reads the whole draft. The camera never sends a prediction automatically.
+2. Your partner can type or choose **Start live speech**. With microphone permission, interim text appears as speech is recognized. Matching dictionary signs appear as buttons. The short list works immediately. **Load extended dictionary** fetches the full English and Hindi indexes from GitHub. Unmatched words are listed.
+3. Tap a sign or enable **Play matching ISLRTC videos automatically via YouTube**. Matching clips play inline in input order for finalized speech, typed text or incoming call messages. Use **Next sign** if automatic playback is blocked. A new turn can replace the previous player. These dictionary clips do not convey full ISL grammar.
+4. In a call, **Send signed text** and **Send reply** send reviewed text over the peer connection. Each participant can open **Live conversation** to see matching signs for incoming text and shared captions. **Read incoming messages aloud** is optional. For ongoing spoken captions use the existing **Share live captions** control with everyone's consent. Local live dictation and shared captioning use separate controls. A speech provider may process audio or text.
+5. **Stop live signs** releases the in-person camera. During a call it stops just the reader. Use the call controls to turn off the camera or leave. **Close live conversation** clears the live drafts. The call's existing message log remains until the call is closed.
+
+**Accuracy matters.** The real-time reader reuses the isolated word model with rolling windows of up to 18 frames. Its guesses can be wrong even on a supported sign. No live accuracy figure has been established. Use a qualified interpreter for consequential conversations.
+
+### Combine signs and invite a fluent signer
+
+- [Combine signs](https://my-ear-access.vercel.app/#combine) records up to nine seconds. You can keep your hands up between words. Follow the countdown, sign at a steady pace and choose **Finish**. Inspect each suggested movement, replay the tracked hands, split or merge segments, remove extras, choose a word or type a correction. **Use reviewed words** appends the result to your editable draft. For a few reviewed pronoun and description pairs, an optional English or Hindi sentence is available. The system cannot infer open-ended grammar, negation, facial expression or intent.
+- **Remember** links a movement to your corrected label in this session. Use **Personal signs** to save or open up to 20 examples in an encrypted .myear file. The file contains labels and hand positions. Keep the passphrase separate. Clearing the conversation or closing it discards the in-memory library.
+- [Live signing with a partner](https://my-ear-access.vercel.app/#signcall) opens a one-hour, two-person invitation for a fluent signer you know. Share the guest link privately. Joining requests video only. Both participants can sign freely and send text. Choose **Use in speech draft** on an incoming interpretation, verify the words, then **Speak interpretation**. No interpreter is supplied or verified. The optional live reader and dictation are available in this call as well.
+
+In a [synthetic boundary test](SOURCES.md#combining-signs), the reader detected three movements in 255 of 356 three-clip sequences. Only four had all three first choices correct. These were isolated clips joined for testing. Real conversational accuracy remains unmeasured.
 
 ### ISL conversation
 
@@ -208,7 +228,7 @@ Both call types use WebRTC. Peers may learn each other's network addresses. Medi
 | Hindi and Indian English speech | Browser speech recognition or the mobile operating system's speech service. Choose one language for device recognition, or use local Hindi and English detection on the web. Mixed Hinglish accuracy varies. |
 | Roman Hindi | A local 9,074-entry spelling lookup built from selected AI4Bharat Aksharantar pairs and common spellings. Unrecognized words stay unchanged. Transliteration changes the writing system and preserves the original words. |
 | Spoken replies | Browser speech synthesis or Flutter text-to-speech. Check the voice packs available on the device. |
-| Indian Sign Language | 45 predefined sentences, character suggestions, isolated word recognition, personal motion matching and dictionary video lookup are separate tools. No continuous ISL interpretation or signing avatar. |
+| Indian Sign Language | Live word suggestions, 45 predefined sentences, reviewable multi-sign drafts, personal movements, dictionary clips and two-person video signing. Automatic unrestricted interpretation and a signing avatar remain open. |
 | Interface | Primarily English, with Hindi input, captions, examples and phrase choices. Full interface localization remains open. |
 
 **Offline use.** After a successful first load, the [service worker](server/static/sw.js) caches the page, scripts, styles, illustrations and local Hindi dictionary. Try opening phrase cards after disconnecting. Rooms, sign-in, visits, the board and external videos need connectivity. After the service worker takes control, starting the camera online caches the public MediaPipe runtime and model on demand. Open each reader once while connected to prepare it. The offline check loads the real tracker in Chromium with a synthetic camera, disconnects the network and repeats capture after reload. Storage pressure, a model update or browser restrictions can require reconnecting. Video frames, signed drafts and API responses stay out of this cache. The extended ISLRTC index and remote speech services need network access.
@@ -313,6 +333,7 @@ Exact dependencies live in [server/requirements.txt](server/requirements.txt), [
 | [server/main.py](server/main.py) · [server/pgcache.py](server/pgcache.py) | API routes, authentication, SQLAlchemy models and shared PostgreSQL temporary storage |
 | [server/demo.py](server/demo.py) · [server/prepare.py](server/prepare.py) | Isolated demo and pinned browser asset downloads |
 | [index.html](server/static/index.html) · [style.css](server/static/style.css) · [app.js](server/static/app.js) | Web page, styles, rooms, accounts, alerts, schedule and community |
+| [live.js](server/static/live.js) · [sequence.js](server/static/sequence.js) | On-device rolling sign windows, dictionary playback, video call controls, movement splitting and correction |
 | [conversation.js](server/static/conversation.js) · [sentence trainer](tools/train_sentences.cjs) | Whole-sentence motion comparison, editable turns, local examples and folder-based evaluation |
 | [translate.js](server/static/translate.js) · [signs.js](server/static/signs.js) | Camera spelling, speech output, dictionary search and video selection |
 | [camera.js](server/static/camera.js) · [motion.js](server/static/motion.js) | QR recognition, gesture shortcuts and personal motion templates |
@@ -584,6 +605,7 @@ done
 | [Account browser tests](tools/account.cjs) and [inbox](tools/inbox.cjs) | Recovery, independent-browser sync and conflict recovery, interrupted saves, albums, caption edits and mutual invitations |
 | [API tests](server/test_api.py) | Room expiry, booking contention and replay, roles, sessions, visit access, call separation and signaling |
 | [Offline camera](tools/offline-reader.cjs) | Home Screen metadata, real MediaPipe startup, synthetic camera, asset cache checks and disconnected reload |
+| [Live exchange](tools/live.cjs) · [combined signs](tools/sequence.cjs) | Synthetic hand tracking and speech, two browser peers, message delivery, muted autoplay selection, protected personal sign files and camera cleanup |
 | [ISL conversation](tools/conversation.cjs) and [offline reader](tools/offline-reader.cjs) | English and Hindi turns, speech and video fixtures, real tracker startup, blank capture, local examples with optional fixture, camera release and offline restart |
 | [Isolated ISL words](tools/words.cjs) | Model vocabulary, topics, capture, no-hand rejection, draft review and dictionary download. Optional held-out clips exercise predictions and Hindi output. |
 | [Translation](tools/translate.cjs) and [motion](tools/signs.cjs) | Character suggestions, simulated dictation and voice requests, video selection, course progress, continuous matching and hand animation using synthetic landmarks |

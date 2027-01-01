@@ -128,7 +128,9 @@ if (typeof module !== "undefined")
 
 // Take short-lived, evenly spaced video snapshots. Run the trackers on the
 // selected frames after capture so slow devices don't skip parts of a sign.
-function sentenceCamera(parent, accept) {
+function sentenceCamera(parent, accept, mode, composer) {
+  let words;
+  const combining = () => mode.value === "combine";
   const video = node("video", "", parent);
   video.hidden = true;
   video.playsInline = video.muted = true;
@@ -181,7 +183,7 @@ function sentenceCamera(parent, accept) {
     release();
     phase = "ready";
     record.hidden = record.disabled = false;
-    record.textContent = "Record sentence";
+    record.textContent = combining() ? "Record signs" : "Record sentence";
     status.textContent = message;
   }
   async function open() {
@@ -189,19 +191,32 @@ function sentenceCamera(parent, accept) {
     const n = ++epoch;
     phase = "loading";
     start.textContent = "Stop camera";
-    status.textContent = "Preparing hand and body tracking…";
+    status.textContent = combining()
+      ? "Preparing hand tracking…"
+      : "Preparing hand and body tracking…";
     try {
       const { FilesetResolver, PoseLandmarker, GestureRecognizer } =
         await import("/vendor/dist/vision_bundle.mjs");
       const files = await FilesetResolver.forVisionTasks("/vendor/dist");
       if (!current(n)) return;
-      const bodyModel = await PoseLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: "/vendor/dist/pose.task" },
-        minPoseDetectionConfidence: 0.35,
-        minPosePresenceConfidence: 0.35,
-      });
-      if (!current(n)) return bodyModel.close();
-      pose = bodyModel;
+      if (combining()) {
+        if (!words) {
+          const response = await fetch("/words.json", {
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw Error();
+          words = decodeWords(await response.json());
+          if (!current(n)) return;
+        }
+      } else {
+        const bodyModel = await PoseLandmarker.createFromOptions(files, {
+          baseOptions: { modelAssetPath: "/vendor/dist/pose.task" },
+          minPoseDetectionConfidence: 0.35,
+          minPosePresenceConfidence: 0.35,
+        });
+        if (!current(n)) return bodyModel.close();
+        pose = bodyModel;
+      }
       const handsModel = await GestureRecognizer.createFromOptions(files, {
         baseOptions: { modelAssetPath: "/vendor/dist/gesture.task" },
         numHands: 2,
@@ -227,7 +242,9 @@ function sentenceCamera(parent, accept) {
       await video.play();
       if (!current(n)) return;
       ready(
-        "Ready. After the countdown, sign one complete sentence without pausing between signs.",
+        combining()
+          ? "Ready. Sign at a steady pace, about one second per sign. You can keep your hands up."
+          : "Ready. After the countdown, sign one complete sentence without pausing between signs.",
       );
       video.scrollIntoView({ block: "nearest" });
     } catch {
@@ -241,6 +258,7 @@ function sentenceCamera(parent, accept) {
   function begin() {
     if (phase !== "ready") return;
     accept(null);
+    composer.empty();
     phase = "countdown";
     record.disabled = true;
     record.textContent = "Get ready";
@@ -248,7 +266,8 @@ function sentenceCamera(parent, accept) {
     video.scrollIntoView({ block: "nearest" });
     const at = performance.now() + 2000;
     progress.hidden = false;
-    progress.max = 6000;
+    const limit = combining() ? 9000 : 6000;
+    progress.max = limit;
     progress.value = 0;
     interval = setInterval(() => {
       const elapsed = performance.now() - at;
@@ -259,16 +278,17 @@ function sentenceCamera(parent, accept) {
       }
       if (phase === "countdown") {
         phase = "recording";
-        status.textContent = "Sign now · up to 6 seconds";
+        status.textContent = "Sign now · up to " + limit / 1000 + " seconds";
         record.textContent = "Finish";
       }
-      if (elapsed >= 6000 || snapshots.length >= 60) return finish();
+      if (elapsed >= limit || snapshots.length >= limit / 100) return finish();
       if (video.readyState < 2 || !video.videoWidth) return;
       try {
         const canvas = document.createElement("canvas");
         const scale = Math.min(
           1,
-          512 / Math.max(video.videoWidth, video.videoHeight),
+          (combining() ? 384 : 512) /
+            Math.max(video.videoWidth, video.videoHeight),
         );
         canvas.width = Math.round(video.videoWidth * scale);
         canvas.height = Math.round(video.videoHeight * scale);
@@ -294,13 +314,21 @@ function sentenceCamera(parent, accept) {
       return ready("Too few frames. Please record again.");
     const n = epoch,
       frames = [];
-    progress.max = 10;
+    const steps = combining() ? snapshots.length : 10;
+    progress.max = steps;
     progress.value = 0;
     try {
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < steps; i++) {
         await new Promise((resolve) => setTimeout(resolve, 10));
         if (!current(n)) return;
-        const image = snapshots[Math.round(((snapshots.length - 1) * i) / 9)];
+        const image =
+          snapshots[Math.round(((snapshots.length - 1) * i) / (steps - 1))];
+        if (combining()) {
+          frames.push(gesture.recognize(image).landmarks);
+          image.width = image.height = 0;
+          progress.value = i + 1;
+          continue;
+        }
         const point = (p) => [p.x, (p.y * image.height) / image.width];
         const b = pose.detect(image).landmarks[0];
         frames.push({
@@ -311,7 +339,9 @@ function sentenceCamera(parent, accept) {
         });
         progress.value = i + 1;
       }
-      const result = accept(sentenceFeatures(frames));
+      const result = combining()
+        ? composer.analyze(frames, words)
+        : accept(sentenceFeatures(frames));
       ready(result);
     } catch {
       if (current(n))
@@ -322,8 +352,8 @@ function sentenceCamera(parent, accept) {
   }
   return {
     stop,
-    enable: () => {
-      start.disabled = false;
+    enable: (enabled = true) => {
+      start.disabled = !enabled;
     },
   };
 }
@@ -337,10 +367,22 @@ async function conversation(initial = "") {
   const alive = () => modal.open && panel.isConnected;
   node(
     "p",
-    "Experimental · Choose a topic first. Sign one listed sentence at a time. Matches are often wrong. Check the meaning together. Use a qualified interpreter for medical, legal or emergency decisions.",
+    "Camera suggestions are experimental. Check every word with the signer. Use a qualified interpreter for medical, legal or emergency decisions.",
+    panel,
+  );
+  const mode = node("select", "", panel);
+  mode.setAttribute("aria-label", "Signing mode");
+  mode.className = "signingMode";
+  node("option", "Match a sentence", mode).value = "fixed";
+  node("option", "Combine signs", mode).value = "combine";
+  node("option", "Live signing with a partner", mode).value = "partner";
+  const tip = node(
+    "p",
+    "Choose a topic, then sign one listed sentence.",
     panel,
   );
   const options = node("div", "", panel);
+  options.className = "signingOptions";
   const language = node("select", "", options),
     topic = node("select", "", options);
   language.setAttribute("aria-label", "Conversation language");
@@ -355,20 +397,84 @@ async function conversation(initial = "") {
   phrases.className = "phraseList";
   node("p", "Tap a phrase to use it without the camera.", vocab).className =
     "fine";
-  node("p", "In 308 recorded examples, the right sentence appeared among three suggestions 225 times with the correct topic and 135 times across all topics. Live results can differ.", vocab).className="fine";
+  node(
+    "p",
+    "In 308 recorded examples, the right sentence appeared among three suggestions 225 times with the correct topic and 135 times across all topics. Live results can differ.",
+    vocab,
+  ).className = "fine";
+  const vocabulary = node("details", "", panel);
+  vocabulary.className = "wordBank";
+  vocabulary.hidden = true;
+  node("summary", "Supported signs · 262", vocabulary);
+  const wordsList = node("p", "", vocabulary);
+  node(
+    "p",
+    "INCLUDE · Sridhar et al. · Hand landmarks by Bahia and Rani · MY-EAR motion classifier",
+    vocabulary,
+  ).className = "fine";
+  node(
+    "p",
+    "In a test joining 356 sets of three isolated clips, only four had all three first suggestions correct. This is a drafting aid. Use live signing for open conversation.",
+    vocabulary,
+  ).className = "fine";
+  const license = node("a", "CC BY 4.0", vocabulary);
+  license.href = "https://creativecommons.org/licenses/by/4.0/";
+  license.target = "_blank";
+  license.rel = "noopener noreferrer";
+  const partner = node("div", "", panel);
+  partner.hidden = true;
+  node(
+    "p",
+    "Invite one person who knows ISL. They can sign back or send an interpretation for you to read, edit and speak. You supply the partner. No interpreter is assigned.",
+    partner,
+  );
+  node(
+    "p",
+    "The call opens separately and clears this conversation. Copy any turns you need first. Nothing from this draft is sent.",
+    partner,
+  ).className = "fine";
+  const invite = button(
+    "Create private signing link",
+    async () => {
+      invite.disabled = true;
+      try {
+        const keys = await api("calls", {});
+        if (!alive() || mode.value !== "partner") return;
+        dispose();
+        familyCall(
+          keys.host,
+          location.origin + "/#interpret=" + keys.guest,
+          true,
+        );
+      } finally {
+        invite.disabled = false;
+      }
+    },
+    partner,
+  );
+  invite.className = "primary";
   const cameraPanel = node("div", "", panel);
   cameraPanel.className = "sentenceCapture";
-  const camera = sentenceCamera(cameraPanel, review);
-  const choices = node("div", "", panel);
+  const localTools = node("div", "", panel);
+  const movementPanel = node("div", "", localTools);
+  movementPanel.className = "movementReview";
+  const choices = node("div", "", localTools);
   choices.className = "wordChoices";
-  const draft = node("textarea", "", panel);
+  const draft = node("textarea", "", localTools);
   draft.setAttribute("aria-label", "Signed turn");
   draft.placeholder = "Choose a suggestion or type your message";
   draft.rows = 2;
   draft.maxLength = 500;
   draft.value = initial;
-  button("Speak message", () => readAloud(draft.value), panel);
-  button("Add signed turn", () => add(draft, true), panel).className =
+  const composer = compositionReview(
+    movementPanel,
+    language,
+    draft,
+    vocabulary,
+  );
+  const camera = sentenceCamera(cameraPanel, review, mode, composer);
+  button("Speak message", () => readAloud(draft.value), localTools);
+  button("Add signed turn", () => add(draft, true), localTools).className =
     "primary";
   const teach = button(
     "Remember this motion",
@@ -384,17 +490,17 @@ async function conversation(initial = "") {
       teaching.textContent =
         "Saved for this conversation only · " + personal.length + " of 20";
     },
-    panel,
+    localTools,
   );
   teach.hidden = true;
-  const teaching = node("p", "", panel);
+  const teaching = node("p", "", localTools);
   teaching.className = "fine";
   teaching.setAttribute("role", "status");
-  const thread = node("div", "", panel);
+  const thread = node("div", "", localTools);
   thread.setAttribute("role", "log");
   thread.setAttribute("aria-label", "Conversation turns");
-  const replyTitle = node("h3", "Your partner’s reply", panel);
-  const reply = node("textarea", "", panel);
+  const replyTitle = node("h3", "Your partner’s reply", localTools);
+  const reply = node("textarea", "", localTools);
   reply.setAttribute("aria-label", "Partner reply");
   reply.placeholder = "Type a reply or use dictation";
   reply.maxLength = 500;
@@ -432,10 +538,11 @@ async function conversation(initial = "") {
       listener = speech;
       dictate.textContent = "Stop dictation";
     },
-    panel,
+    localTools,
   );
   dictate.hidden = !recognition;
-  button("Add reply", () => add(reply, false), panel).className = "primary";
+  button("Add reply", () => add(reply, false), localTools).className =
+    "primary";
   button(
     "Show reply as signs",
     async () => {
@@ -480,7 +587,7 @@ async function conversation(initial = "") {
         videos,
       );
     },
-    panel,
+    localTools,
   );
   node(
     "p",
@@ -488,9 +595,9 @@ async function conversation(initial = "") {
       ? "Dictation may send audio to your browser’s speech provider. "
       : "Dictation unavailable in this browser. ") +
       "Sign lookup can contact GitHub. Playing videos connects to YouTube.",
-    panel,
+    localTools,
   ).className = "fine";
-  const videos = node("div", "", panel);
+  const videos = node("div", "", localTools);
   function resetVideos() {
     revision++;
     videos.replaceChildren();
@@ -513,6 +620,7 @@ async function conversation(initial = "") {
     node("div", value, bubble);
     input.value = "";
     if (signed) {
+      composer.empty();
       review(null);
       replyTitle.scrollIntoView({ block: "center" });
     } else {
@@ -527,25 +635,27 @@ async function conversation(initial = "") {
     resetMic();
     resetVideos();
     window.speechSynthesis?.cancel();
+    composer.clear();
     personal.length = 0;
     teaching.textContent = reply.value = draft.value = "";
     thread.replaceChildren();
     review(null);
   }
-  button(
+  const copyTurns = button(
     "Copy conversation",
     async () => {
       if (!thread.childElementCount) return inform("Add a turn first.");
       await navigator.clipboard.writeText(thread.innerText);
       inform("Conversation copied.");
     },
-    panel,
+    localTools,
   );
-  button("Clear conversation", clear, panel);
+
+  const clearTurns = button("Clear conversation", clear, localTools);
   node(
     "p",
     "Turns and remembered movements are cleared on close. Nothing is saved to your account.",
-    panel,
+    localTools,
   ).className = "fine";
   const credit = node("p", "Adapted from Elakkiya R · ", panel);
   credit.className = "fine";
@@ -571,18 +681,51 @@ async function conversation(initial = "") {
   }
   document.addEventListener("visibilitychange", pause);
   window.addEventListener("pagehide", clear);
-  modal.addEventListener(
-    "close",
-    () => {
-      document.removeEventListener("visibilitychange", pause);
-      window.removeEventListener("pagehide", clear);
-      clear();
-      panel.remove();
-    },
-    { once: true },
-  );
-
-  const allowed = (id) => !topic.value || model.labels[id][0] === topic.value;
+  function dispose() {
+    modal.removeEventListener("close", dispose);
+    document.removeEventListener("visibilitychange", pause);
+    window.removeEventListener("pagehide", clear);
+    clear();
+    panel.remove();
+  }
+  modal.addEventListener("close", dispose, { once: true });
+  function switchMode() {
+    camera.stop();
+    window.speechSynthesis?.cancel();
+    review(null);
+    composer.empty();
+    resetMic();
+    resetVideos();
+    const fixed = mode.value === "fixed",
+      live = mode.value === "partner";
+    vocab.hidden = topic.hidden = !fixed;
+    vocabulary.hidden = mode.value !== "combine";
+    composer.show(!vocabulary.hidden);
+    partner.hidden = !live;
+    cameraPanel.hidden = live;
+    options.hidden = live;
+    localTools.hidden = live;
+    credit.hidden = !fixed;
+    if (live) partner.append(copyTurns);
+    else localTools.insertBefore(copyTurns, clearTurns);
+    copyTurns.hidden = live && !thread.childElementCount;
+    tip.textContent = live
+      ? "For open-ended conversation, use live video."
+      : fixed
+        ? "Choose a topic, then sign one listed sentence."
+        : "Sign several words together for up to nine seconds. Review each movement before using the words. Facial expressions and ISL grammar are not recognized.";
+    camera.enable(!fixed || !!bank);
+    showList();
+  }
+  mode.onchange = switchMode;
+  language.onchange = topic.onchange = showList;
+  if (location.hash === "#combine" || location.hash === "#signcall") {
+    mode.value = location.hash === "#combine" ? "combine" : "partner";
+    switchMode();
+  }
+  function allowed(id) {
+    return !topic.value || model.labels[id][0] === topic.value;
+  }
   const label = (id) => model.labels[id][language.value === "hi-IN" ? 2 : 1];
   function choose(text) {
     draft.value = text;
@@ -619,6 +762,14 @@ async function conversation(initial = "") {
     return "Possible matches · choose only if correct, or type your own.";
   }
   function showList() {
+    if (mode.value === "combine") {
+      wordsList.textContent = Object.keys(wordHindi)
+        .map((key) => (language.value === "hi-IN" ? wordHindi[key] : key))
+        .join(" · ");
+      composer.draw();
+      return;
+    }
+    if (!bank || mode.value !== "fixed") return;
     phrases.replaceChildren();
     for (let id = 0; id < model.labels.length; id++)
       if (allowed(id)) button(label(id), () => choose(label(id)), phrases);
@@ -635,7 +786,7 @@ async function conversation(initial = "") {
     bank = decodeSentences(model);
     for (const name of new Set(model.labels.map((row) => row[0])))
       node("option", name, topic);
-    language.onchange = topic.onchange = showList;
+
     showList();
     camera.enable();
   } catch {
@@ -646,5 +797,6 @@ async function conversation(initial = "") {
 
 if (typeof document !== "undefined") {
   $("conversation").onclick = safe(() => conversation());
-  if (location.hash === "#conversation") safe(() => conversation())();
+  if (["#conversation", "#combine", "#signcall"].includes(location.hash))
+    safe(() => conversation())();
 }

@@ -69,3 +69,13 @@ The [evaluation](tools/train_sentences.cjs) leaves out each of the seven numbere
 
 
 Of 308 clips, 305 produced usable features. Across all topics, the evaluation showed suggestions for 302 clips, with 74 correct first choices and 135 correct within the first three. Restricting candidates to the known topic showed suggestions for 299, with 148 correct first choices and 225 correct within the first three. Three clips with insufficient motion or tracking are counted as no suggestion in both settings.
+
+## Combining signs
+
+The [segmenter](server/static/sequence.js) and [live reader](server/static/live.js) reuse the licensed INCLUDE word classifier and vocabulary credited above. No additional source examples are shipped. The segmenter considers hand position changes and periodic cut points, scoring variable-length windows with a duration penalty and choosing the best path by dynamic programming. The live view instead runs a rolling classification window. The two readers have different behavior.
+
+Run `python tools/eval_sequence.py /private/kp_cache.npz /private/include_protocols.csv test` using the same pinned files as the word model. The evaluation shuffles the selected split with seed 42, concatenates disjoint triples of isolated clips resampled to 8–16 frames and drops any incomplete last group. Duration and cut penalties were selected on the separate validation split. An interval matches when its overlap divided by its union with the reference interval exceeds one half.
+
+On 356 synthetic test sequences, the segmenter returned exactly three spans 255 times. It returned 983 spans overall. Of 1,068 reference signs, 906 had a matching span, 192 also ranked first and 328 appeared in the top three. Only 4 sequences had exactly three predictions with every first choice right. The benchmark has artificial boundaries, lacks natural transitions, and does not measure live signing. Never extrapolate these counts to fluent signers.
+
+The iSign T5 pose-to-text model card by manavdhamecha77 describes continuous translation but did not provide a license for redistribution of the weights when reviewed. No checkpoint from that model is included. Review the training data obligations and obtain permission before deployment.

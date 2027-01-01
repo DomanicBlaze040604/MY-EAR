@@ -788,7 +788,7 @@ body.project #pageEnd,body.lessonPlayer #pageEnd[hidden] {display:none}
 .conversation {overflow-wrap:anywhere}
 .conversation a {color:var(--blue);text-decoration:underline}
 .conversation > :first-child {font-size:.95rem}
-.conversation > :nth-child(2) {display:flex;gap:8px;flex-wrap:wrap}
+.conversation .signingOptions {display:flex;gap:8px;flex-wrap:wrap}
 .conversation select {flex:1 1 8rem;padding-inline:10px}
 .conversation button {margin-right:4px}
 .conversation .phraseList {max-height:32vh;overflow-y:auto}
@@ -805,3 +805,40 @@ body.project #pageEnd,body.lessonPlayer #pageEnd[hidden] {display:none}
 .conversation .reply {margin-left:auto!important;background:#cef6eb;border-radius:16px 16px 3px}
 .conversation [role=log] strong {display:block;font-size:.8rem}
 .conversation .fine {font-size:.9rem}
+.conversation .signingMode {width:100%;font-weight:700;background:#e7edff;color:#10224b}
+.movementCard,.signingCall .chat > div {background:#eff4ff;color:#152039;padding:12px 14px;margin:10px 0;border-radius:16px}
+.movementCard button {padding:8px 12px;background:#fff;border-color:#aeb8cf}
+.movementCard > div button {background:transparent;border-color:transparent;color:#203fa1;text-decoration:underline}
+.movementReview [role=status] {font-weight:bold}
+.signingCall .chat {max-height:35vh;overflow-wrap:anywhere}
+.signingCall .chat p {margin:4px 0;white-space:pre-wrap}
+.signingCall .chat strong {font-size:.85rem}
+.signingCall .gallery video {max-height:46vh}
+.signingCall .gallery > div:first-child video {transform:scaleX(-1)}
+.signingCall .gallery:has(> div:nth-child(2)) {grid-template-columns:minmax(0,1fr) minmax(0,3fr);align-items:end}
+@media(max-width:560px){
+  .signingCall .gallery:has(> div:nth-child(2)) {grid-template-columns:minmax(0,1fr)}
+  .signingCall .gallery:has(> div:nth-child(2)) > div:first-child {display:flex;gap:10px;align-items:center}
+  .signingCall .gallery:has(> div:nth-child(2)) > div:first-child video {width:27%}
+}
+.movementCard canvas {display:block;width:100%;max-width:400px;border-radius:14px;margin:8px auto}
+
+dialog.liveStandalone {width:min(940px,95vw)}
+.liveConversation {overflow-wrap:anywhere}
+.liveConversation > select {width:100%;font-weight:700}
+.livePair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));align-items:start;gap:14px;margin-top:10px}
+.livePair section {border-radius:22px;padding:16px;margin:0;background:#eff4ff;color:#12254a;min-width:0}
+.livePair section+section {background:#e4f7f1}
+.livePair section h3 {margin:0 0 12px;font-size:1.28rem;letter-spacing:-.03em}
+.livePair video {width:100%;max-height:31vh;object-fit:contain;background:#162754;border-radius:12px;transform:scaleX(-1)}
+.livePair textarea {width:100%;font-size:1.08rem}
+.livePair label {display:flex;gap:9px;align-items:center;margin:10px 0;cursor:pointer;font-size:.94rem}
+.livePair input[type=checkbox] {flex:none;width:21px;height:21px;accent-color:#2149c7}
+.livePair button {white-space:normal;border:1px solid #97afd2;background:white;padding:10px 15px}
+.livePair button.primary,.liveOptions button {color:white;background:#204bcf;border-color:transparent}
+.livePair .fine,.livePair [role=status] {font-size:.9rem;color:#2b4267}
+.livePair details p {max-height:25vh;overflow:auto}
+.livePair summary {padding:12px 0;cursor:pointer;font-weight:700}
+.livePair .liveCaption:not(:empty) {background:white;padding:12px;border-radius:12px;font-weight:600}
+.livePair .liveOptions:not(:empty){padding:6px 0}
+@media(max-width:420px){.livePair section {padding:12px}.livePair button {padding:10px 12px}}

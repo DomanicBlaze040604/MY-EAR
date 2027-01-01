@@ -60,7 +60,8 @@ function translator() {
     "p",
     "Choose how to start a conversation. You can review the result before speaking.",
   );
-  button("ISL conversation", () => conversation()).className = "primary";
+  button("Live conversation",()=>openLive()).className="primary";
+  button("ISL conversation", () => conversation());
   button("Sign to text and voice", () => fingerspell());
   button("Read whole ISL signs", () => fingerspell(true));
   button("Speech or text to ISL", () => dictionary());
