@@ -195,8 +195,36 @@ if (process.env.UNIT_ONLY) process.exit(0);
           .click();
       }),
     );
+    await p.bringToFront();
+    await hands(p);
     await click("Start live signs");
-    await p.locator(".liveOptions button").first().waitFor();
+    await p
+      .locator(".liveOptions button")
+      .first()
+      .waitFor()
+      .catch(async (error) => {
+        console.error(
+          await p.evaluate(() => ({
+            status: document.querySelector(".livePair [role=status]")
+              ?.textContent,
+            preview: document.querySelector(".livePair video")?.readyState,
+            hidden: document.hidden,
+          })),
+        );
+        throw error;
+      });
+    assert.equal(
+      await p.evaluate(
+        () =>
+          document
+            .querySelector(".livePair video")
+            .srcObject.getVideoTracks()[0] ===
+          document
+            .querySelector(".gallery video")
+            .srcObject.getVideoTracks()[0],
+      ),
+      true,
+    );
     assert.equal(await p.evaluate(() => window.gumCount), 3);
     await click("Stop live signs");
     assert.equal(

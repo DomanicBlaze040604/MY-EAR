@@ -189,11 +189,12 @@ function liveConversation(root, call = null) {
   const signer = text("section", "", pair);
   const partner = text("section", "", pair);
   text("h3", "Sign to words", signer);
-  const video = call?.video || text("video", "", signer);
-  if (!call) {
-    video.muted = video.playsInline = true;
-    video.hidden = true;
-  }
+  // Keep an inline preview beside the choices. A browser may pause autoplay
+  // on the gallery tile when it scrolls out of view on a small screen.
+  const video = text("video", "", signer);
+  video.muted = video.playsInline = true;
+  video.hidden = true;
+  video.setAttribute("aria-label", "Live sign preview");
   const status = text(
     "p",
     call
@@ -321,10 +322,8 @@ function liveConversation(root, call = null) {
     clearTimeout(timer);
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
-    if (!call) {
-      video.srcObject = null;
-      video.hidden = true;
-    }
+    video.srcObject = null;
+    video.hidden = true;
     tracker?.close();
     tracker = null;
     display([]);
@@ -333,7 +332,7 @@ function liveConversation(root, call = null) {
   }
   async function startCamera() {
     if (start.textContent !== "Start live signs") return stopCamera();
-    if (call && !video.srcObject?.getVideoTracks()[0]?.enabled)
+    if (call && !call.video.srcObject?.getVideoTracks()[0]?.enabled)
       return inform("Enable your camera first.");
     const current = ++cameraEpoch;
     const valid = () => alive() && !document.hidden && current === cameraEpoch;
@@ -366,9 +365,14 @@ function liveConversation(root, call = null) {
           if (valid()) stopCamera();
         };
         video.srcObject = media;
-        video.hidden = false;
-        await video.play();
+      } else {
+        // Reuse the video track without borrowing audio or owning its lifetime.
+        video.srcObject = new MediaStream(
+          call.video.srcObject.getVideoTracks(),
+        );
       }
+      video.hidden = false;
+      await video.play();
       if (!valid()) return;
       const analyze = liveWindows(
         (frames) => rankWords(frames, model),
