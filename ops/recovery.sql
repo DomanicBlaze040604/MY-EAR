@@ -19,6 +19,7 @@ begin
     'posts', coalesce((select jsonb_agg(p) from myear.posts p),'[]'),
     'progress', coalesce((select jsonb_agg(p) from myear.progress p),'[]'),
     'profiles', coalesce((select jsonb_agg(p) from myear.profiles p),'[]'),
+    'social_reads', coalesce((select jsonb_agg(r) from myear.social_reads r),'[]'),
     'circles', coalesce((select jsonb_agg(g) from myear.circles g),'[]'),
     'circle_members', coalesce((select jsonb_agg(g) from myear.circle_members g),'[]'),
     'circle_messages', coalesce((select jsonb_agg(g) from myear.circle_messages g),'[]'),

@@ -852,3 +852,175 @@ dialog.liveStandalone {width:min(940px,95vw)}
 #body .groupLog article {padding:.75rem 1rem; background:rgba(93,126,249,.12); margin-block:.5rem; border-radius:1rem}
 #body .groupLog p {white-space:pre-wrap; margin:.35rem 0 0}
 #body .socialNav ~ details summary, #body .editor summary {cursor:pointer; font-weight:700; padding:.8rem 0}
+
+/* Social shares the app dialog. Keep navigation within thumb reach. */
+#modal:has(.socialDock) {
+  width:min(720px,96vw);
+  height:min(92dvh,980px);
+  max-width:100vw;
+  max-height:100dvh;
+  border:none;
+  padding:0 clamp(12px,3vw,28px) 24px;
+  overscroll-behavior:contain;
+  background:#f6f8fe;
+  scroll-padding-block:78px 24px;
+}
+#modal:has(.socialDock) #title {
+  padding:20px 0 10px;
+  margin:0;
+  letter-spacing:-.045em;
+  line-height:1.2;
+}
+#modal:has(.socialDock) #title::before {
+  content:"MY-EAR SOCIAL";
+  display:block;
+  margin-bottom:.35rem;
+  font-size:.68rem;
+  color:var(--blue);
+  letter-spacing:.14em;
+}
+#modal:has(.socialDock) .close {margin-top:16px;background:white;border-color:var(--line)}
+#modal:has(.socialDock) #error:not(:empty) {
+  position:sticky;bottom:4px;z-index:4;
+  background:white;border:1px solid currentColor;border-radius:1rem;padding:.75rem
+}
+#body .socialDock {
+  position:sticky;top:0;z-index:3;
+  display:flex;align-items:center;gap:6px;
+  padding-block:5px;
+  background:#f6f8fe;
+  border-bottom:1px solid var(--line);
+  margin-bottom:12px;
+}
+#body .socialDock > button {
+  flex:none;
+  width:44px;height:44px;background:white;border:1px solid var(--line);
+  padding:0;font-size:1.35rem;margin:0;
+}
+#body .socialDock > button[aria-expanded=true] {background:var(--ink);color:white}
+#body .socialDock .socialNav {
+  position:relative;min-width:0;flex:1;flex-wrap:nowrap;
+  overflow-x:auto;overscroll-behavior-inline:contain;
+  gap:4px;margin:0;padding:5px;
+  scrollbar-width:thin;scrollbar-color:#aebce1 transparent;
+}
+#body .socialDock.expanded .socialNav {flex-wrap:wrap;max-height:42dvh;overflow:auto}
+#body .socialDock .socialNav button {
+  flex:none;
+  white-space:nowrap;
+  margin:0;
+  font-size:.88rem;background:white;
+  border:1px solid #dfe4f0;
+}
+#body .socialDock .socialNav button:is([aria-current],.primary) {
+  background:#203ca0;color:white;border-color:transparent;text-decoration:none
+}
+#body .socialDock .socialNav [data-count]:not([data-count="0"])::after {
+  content:attr(data-count);display:inline-block;background:#b11854;color:white;
+  padding:0 .38rem;border-radius:2rem;margin-left:.35rem;font-size:.77rem
+}
+#body .socialSearch,#body .writeMessage,#body .socialTools,#body .postActions,
+#body .postTools,#body .storyControl,#body .albumControl{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap
+}
+#body .socialSearch input,#body .writeMessage textarea {width:auto;min-width:110px;flex:1;font-size:1rem}
+#body .writeMessage button {padding-inline:1rem}
+#body .socialTools button,#body .socialSearch button {margin-inline-end:0;padding-inline:.85rem}
+#body .inlineStatus:empty {display:none}
+#body .socialPost {border-color:#dfe4f1;background:white;box-shadow:0 4px 16px #162f6f06}
+#body .socialPost .postHead {justify-content:flex-start;margin:0 0 .6rem;gap:.7rem;flex-wrap:nowrap}
+#body .postHead>div {min-width:0}
+#body .postHead button,#body .threads button {
+  padding:0;min-height:32px;margin:0;line-height:1.25;background:transparent;
+  font-size:1rem;color:var(--ink);font-weight:700;text-align:start;max-width:100%
+}
+#body .socialAvatar {
+  display:grid;place-items:center;flex:none;
+  width:46px;height:46px;border-radius:50%;
+  font-size:1.18rem;font-weight:800;
+  background:#dbe6ff;color:#2245a9;
+}
+#body .socialAvatar[data-tone="1"] {background:#dbf7eb;color:#086348}
+#body .socialAvatar[data-tone="2"] {background:#fff0c3;color:#81460b}
+#body .socialAvatar[data-tone="3"] {background:#f1deff;color:#702893}
+#body :is(.postHead,.comment,.dmLog,.threads) small {
+  letter-spacing:0;font-weight:500;color:#465574;gap:6px;font-size:.8rem
+}
+#body .postHead small span {color:var(--blue)}
+#body .feedPost :is(img,video) {height:clamp(180px,46dvh,460px);max-width:100%}
+#body .feedPost img {background:#eef2fc}
+#body .feedPost .topic {
+  background:transparent;padding:0;border:none;min-height:0;display:inline;
+  color:var(--blue);font:inherit;text-decoration:underline;margin:0
+}
+#body .feedPost :is(.postActions,.postTools,.albumControl) button {margin:0;font-size:.85rem;padding:.52rem .76rem}
+#body .feedPost .postActions {padding-top:.65rem;border-top:1px solid #e3e7f1}
+#body .postActions button[aria-pressed=true] {text-decoration:none}
+#body .postActions .like:before {content:"♡";font-size:1.15rem;line-height:1;margin-right:.2rem}
+#body .postActions .like[aria-pressed=true] {background:#ffe5ed;color:#a30744}
+#body .postActions .like[aria-pressed=true]:before {content:"♥"}
+#body .feedPost .postTools button {background:transparent;color:#405376;padding-inline:.4rem;font-weight:500}
+#body .postTools:empty {display:none}
+#body .feedPost .comment {margin-block:.65rem;padding:.7rem .85rem;border-radius:.85rem;background:#f5f7fc}
+#body .albumControl,#body .storyControl {justify-content:center;font-size:.85rem;gap:.5rem}
+#body .socialLoading {
+  border:1px solid #e2e6f3;background:
+    linear-gradient(#e7edf9,#e7edf9) 16px 20px/45% 18px no-repeat,
+    linear-gradient(#edf1fb,#edf1fb) 16px 54px/80% 42px no-repeat, white;
+  min-height:120px;margin-block:.75rem;border-radius:1rem
+}
+#body .threads article {
+  display:flex;align-items:center;gap:12px;position:relative;
+  border:1px solid #dfe4f1;border-radius:1rem;cursor:pointer
+}
+#body .threads button::after {content:"";position:absolute;inset:0}
+#body .threads article>div {flex:1;min-width:0}
+#body .threads p {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:.3rem 0 0;color:#485876}
+#body .threads strong {background:#254ace;color:white;padding:.12rem .55rem;border-radius:2rem}
+#body .dmLog {
+  max-height:clamp(165px,41dvh,450px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding-block:.3rem;
+}
+#body .dmLog article {border:1px solid #e1e6f1;max-width:88%;width:fit-content;padding:10px 14px;margin-bottom:8px}
+#body .dmLog article.sent {margin-left:auto;background:#dfebff;border-bottom-right-radius:5px}
+#body .dmLog article.received {border-bottom-left-radius:5px}
+#body .dmLog p {white-space:pre-wrap;margin:.25rem 0}
+#body .dmLog button {margin:0;padding:.4rem .58rem;min-height:44px;background:transparent;color:#445678;font-size:.84rem}
+#body .dmLog .dmHeart:is(span,[aria-pressed=true]) {color:#a4124b;font-size:.86rem}
+#body .dmLog .dmHeart[aria-pressed=true] {background:#ffe8ed}
+#body .dmLog .dmHeart[aria-pressed=false] {color:var(--blue)}
+@media(max-width:560px){
+  #modal:has(.socialDock) {width:100vw;height:100dvh;margin:0;border-radius:0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  #body .feedPost.socialPost {padding:12px}
+  #body .feedPost :is(.postActions,.albumControl) button {padding-inline:.55rem}
+  #body .feedPost .postActions {gap:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #body .socialDock button,#body .postActions button {transition:background-color .14s,color .14s,transform .14s}
+  #body :is(.socialDock,.postActions) button:active {transform:scale(.97)}
+  #body .socialLoading {animation:waiting 1.25s ease-in-out infinite alternate}
+  @keyframes waiting {from {opacity:.65} to {opacity:1}}
+}
+.contrast #body .socialPost,.contrast #body .threads article,.contrast #body .dmLog article {border-color:black}
+#body :is(.streamList,.threads) {padding:0;border:none}
+#body .socialTools.chatInvites {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#body .chatInvites button {font-size:.83rem;line-height:1.25;padding:.65rem .45rem;height:100%;margin:0}
+#body .chatInvites {margin:.6rem 0}
+#body .chatInvites button:first-child {background:#dcf5ed;color:#0a5140}
+#body .socialDock:not(.expanded) .socialNav {
+  mask-image:linear-gradient(to left,transparent,black 10px);
+}
+#body .socialDock.expanded .socialNav {scrollbar-gutter:stable}
+#body .feedPost .postHead button, #body .threads button {min-height:44px}
+#body .socialAccess {margin:.35rem 0;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#body .socialAccess summary {padding:.55rem 0;color:#214299;font-size:.88rem;font-weight:600;cursor:pointer}
+#body .socialAccess[open] {background:#eff4ff;padding:.5rem .7rem;border-radius:.8rem}
+#body .socialAccess button {background:white;border-color:#9db2d9;margin:.2rem .2rem .2rem 0;padding:.5rem .75rem}
+#body .socialAccess p {font-size:.9rem;margin:.6rem 0}
+#body .socialAccess iframe {width:100%;min-height:145px;height:auto;aspect-ratio:16/9}
+@media(max-width:470px){
+  #body .feedPost .postActions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #body .feedPost .postActions button {width:100%}
+}

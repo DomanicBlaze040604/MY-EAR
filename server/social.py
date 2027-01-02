@@ -28,6 +28,12 @@ class CaptionEdit(Form):
     body: str = Field(min_length=1, max_length=1000)
 
 
+class MessageSearch(Form):
+    peer: int = Field(gt=0, le=2147483647)
+    before: int = Field(2147483647, gt=0, le=2147483647)
+    q: str = Field(min_length=1, max_length=60)
+
+
 class Publication(Form):
     kind: Literal["post", "story", "clip", "message", "reply"]
     body: str = Field(min_length=1, max_length=1000)
@@ -96,6 +102,12 @@ def install_social(app, Base, current, session, limit, now):
         parent = Column(ForeignKey("social_items.id", ondelete="CASCADE"), index=True)
         created = Column(Integer, nullable=False)
 
+    class ReadMark(Base):
+        __tablename__ = "social_reads"
+        reader = Column(ForeignKey("profiles.owner", ondelete="CASCADE"), primary_key=True)
+        sender = Column(ForeignKey("profiles.owner", ondelete="CASCADE"), primary_key=True)
+        through_id = Column(Integer, nullable=False)
+
     class Edge(Base):
         __tablename__ = "social_edges"
         key = Column(String, primary_key=True)
@@ -145,6 +157,32 @@ def install_social(app, Base, current, session, limit, now):
             raise HTTPException(403, "Create your social profile first.")
         return me.owner
 
+    def unread(me):
+        return (select(Item.owner,func.count(Item.id))
+                .outerjoin(ReadMark,and_(ReadMark.reader==me, ReadMark.sender==Item.owner))
+                .where(Item.peer==me, Item.kind=="message",
+                       Item.id>func.coalesce(ReadMark.through_id,0),
+                       Item.owner.not_in(exclusions(me))).group_by(Item.owner))
+
+    @app.post("/api/social/read/{message}")
+    def mark_read(message:int, request:Request, user=Depends(current), db:Session=Depends(session)):
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+        me=need_profile(db,user)
+        limit(request,"inbox-read",90)
+        if not 0<message<=2147483647:
+            unavailable()
+        item=db.get(Item,message)
+        if not item or item.kind!="message" or item.peer!=me or denied(db,me,item.owner):
+            unavailable()
+        # Never move the mark backwards when another tab reads an older page.
+        insert=pg_insert if db.bind.dialect.name=="postgresql" else sqlite_insert
+        stmt=insert(ReadMark).values(reader=me,sender=item.owner,through_id=message)
+        db.execute(stmt.on_conflict_do_update(index_elements=["reader","sender"],
+            set_={"through_id":message},where=ReadMark.through_id<message))
+        commit(db)
+        return {"ok":True}
+
     @app.get("/api/social/me")
     def social_me(user=Depends(current), db: Session=Depends(session)):
         p = db.get(Profile,user.id)
@@ -154,7 +192,7 @@ def install_social(app, Base, current, session, limit, now):
         for field,col in (("followers",Edge.peer),("following",Edge.owner)):
             stats[field]=db.scalar(select(func.count()).select_from(Edge).where(
                 col==user.id, Edge.action=="follow"))
-        return dict(profile=account(p),admin=user.role=="admin",**stats)
+        return dict(profile=account(p),admin=user.role=="admin",unread=sum(n for _,n in db.execute(unread(user.id))),**stats)
 
     @app.post("/api/social/profile")
     def profile(body: ProfileForm, request: Request, user=Depends(current), db: Session=Depends(session)):
@@ -181,7 +219,7 @@ def install_social(app, Base, current, session, limit, now):
                             need_profile, denied, exclusions, commit)
 
     @app.get("/api/social/people")
-    def people(view: Literal["search","followers","following","requests","blocked"]="search",
+    def people(view: Literal["search","followers","following","requests","blocked","mutual"]="search",
                q: str=Query("",max_length=24), after: int=Query(0,ge=0,le=2147483647),
                user=Depends(current), db: Session=Depends(session)):
         me=need_profile(db,user)
@@ -193,7 +231,9 @@ def install_social(app, Base, current, session, limit, now):
             if view in ("followers","requests"):
                 stmt=stmt.where(Profile.owner.in_(select(Edge.owner).where(
                     Edge.peer==me,Edge.action==("follow" if view=="followers" else "request"))))
-            if view=="following":
+            if view=="mutual":
+                stmt=stmt.where(Profile.owner.in_(select(Edge.owner).where(Edge.peer==me,Edge.action=="follow")))
+            if view in ("following","mutual"):
                 stmt=stmt.where(Profile.owner.in_(select(Edge.peer).where(Edge.owner==me,Edge.action=="follow")))
         if q:
             stmt=stmt.where(Profile.handle.contains(q.lower().lstrip("@"),autoescape=True))
@@ -270,7 +310,10 @@ def install_social(app, Base, current, session, limit, now):
         rows=db.execute(select(Item,Profile.handle).join(Profile,Profile.owner==other)
             .where(Item.id.in_(latest),Item.id<before,Profile.owner.not_in(exclusions(me)))
             .order_by(Item.id.desc()).limit(20))
-        return [dict(id=i.id,peer=i.peer if i.owner==me else i.owner,handle=h,
+        counts=dict(db.execute(unread(me)).all())
+        total=sum(counts.values())
+        return [dict(id=i.id,totalUnread=total,peer=i.peer if i.owner==me else i.owner,handle=h,
+                     unread=counts.get(i.peer if i.owner==me else i.owner,0),
                      sent=i.owner==me,created=i.created,preview=i.body[:90]) for i,h in rows]
 
     @app.get("/api/social/feed")
@@ -318,17 +361,18 @@ def install_social(app, Base, current, session, limit, now):
             stmt=stmt.where(Item.body.icontains(q.strip(),autoescape=True))
         rows=db.execute(stmt.order_by(Item.id.desc()).limit(12)).all()
         ids=[i.id for i,_ in rows]
-        likes=dict(db.execute(select(Edge.item,func.count()).where(
+        likes={} if not ids else dict(db.execute(select(Edge.item,func.count()).where(
             Edge.action=="like",Edge.item.in_(ids),Edge.owner.not_in(hidden)).group_by(Edge.item)).all())
-        counts=dict(db.execute(select(Item.parent,func.count()).where(
+        counts={} if not ids or view in ("chat","comments","stories") else dict(db.execute(select(Item.parent,func.count()).where(
             Item.parent.in_(ids),Item.owner.not_in(hidden)).group_by(Item.parent)).all())
-        flags=set(db.execute(select(Edge.item,Edge.action).where(Edge.owner==me,Edge.item.in_(ids))).all())
+        flags=set() if not ids or view=="stories" else set(db.execute(select(Edge.item,Edge.action).where(Edge.owner==me,Edge.item.in_(ids))).all())
         reasons={}
         if view=="recommended":
             # Rank only this visible chronological page. The cursor remains its minimum ID.
             authors={i.owner for i,_ in rows}
             signals=db.execute(select(Edge.peer,Edge.action,func.count()).where(
-                Edge.owner==me,Edge.peer.in_(authors),Edge.action.in_(["like","follow","save"])
+                Edge.owner==me,Edge.peer.in_(authors),Edge.action.in_(["like","follow","save"]),
+                or_(Edge.item.is_(None),Edge.item.in_(select(Item.id).where(Item.kind.in_(["post","clip"]))))
             ).group_by(Edge.peer,Edge.action))
             weights={"follow":5,"save":3,"like":1}
             scores={}
@@ -347,13 +391,20 @@ def install_social(app, Base, current, session, limit, now):
                      canDelete=i.owner==me or user.role=="admin")
                 for i,handle in rows]
 
+    @app.post("/api/social/messages/search")
+    def search_messages(body:MessageSearch, request:Request, user=Depends(current), db:Session=Depends(session)):
+        # Keep private search terms out of request URLs and access logs.
+        limit(request,"message-search",40)
+        return feed("chat",body.peer,body.before,body.q,user,db)
+
     @app.get("/api/social/activity")
     def activity(user=Depends(current), db: Session=Depends(session)):
         me=need_profile(db,user)
         hidden=exclusions(me)
-        events=[dict(action=a,author=h,owner=i,time=t,item=k) for a,h,i,t,k in db.execute(
-            select(Edge.action,Profile.handle,Edge.owner,Edge.created,Edge.item)
-            .join(Profile,Profile.owner==Edge.owner).where(Edge.peer==me,
+        events=[dict(action="heart" if kind=="message" and a=="like" else a,
+                     author=h,owner=i,time=t,item=k) for a,h,i,t,k,kind in db.execute(
+            select(Edge.action,Profile.handle,Edge.owner,Edge.created,Edge.item,Item.kind)
+            .outerjoin(Item,Item.id==Edge.item).join(Profile,Profile.owner==Edge.owner).where(Edge.peer==me,
              Edge.owner!=me,Edge.owner.not_in(hidden),Edge.action.in_(["like","follow","request"]))
             .order_by(Edge.created.desc()).limit(30))]
         for item,h in db.execute(select(Item,Profile.handle).join(Profile,Profile.owner==Item.owner)
@@ -457,7 +508,9 @@ def install_social(app, Base, current, session, limit, now):
                 db.execute(delete(Edge).where(Edge.item==t,Edge.action=="report"))
             else:
                 if entry.kind=="message":
-                    if a!="report" or entry.peer!=me:
+                    if a not in ("report","like","unlike") or entry.peer!=me or denied(db,me,entry.owner):
+                        unavailable()
+                    if a=="like" and not (connected(db,me,entry.owner) and connected(db,entry.owner,me)):
                         unavailable()
                 elif entry.kind=="reply":
                     if a!="report" or denied(db,me,entry.owner):

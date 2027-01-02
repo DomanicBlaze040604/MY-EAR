@@ -8,6 +8,7 @@ function socialExtras({
   hint,
   field,
   stamp,
+  accessTools,
 }) {
   let cleanup;
   function stop() {
@@ -137,6 +138,7 @@ function socialExtras({
         const el = node("article", "", log);
         node("small", "@" + m.author + " · " + stamp(m.created), el);
         node("p", m.body, el);
+        accessTools(el,()=>m.body);
       }
       if (bottom) log.scrollTop = log.scrollHeight;
     }

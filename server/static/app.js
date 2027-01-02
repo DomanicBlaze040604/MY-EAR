@@ -47,9 +47,10 @@ function show(title) {
   $("error").textContent = "";
   if (!modal.open) modal.showModal();
 }
-async function api(path, data, headers = {}, page = null) {
+async function api(path, data, headers = {}, page = null, cancel = null) {
+  const timeout = AbortSignal.timeout(20000);
   const res = await fetch("/api/" + path, {
-    signal: AbortSignal.timeout(20000),
+    signal: cancel && AbortSignal.any ? AbortSignal.any([cancel, timeout]) : timeout,
     method: data ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
@@ -64,9 +65,9 @@ async function api(path, data, headers = {}, page = null) {
   }
   if (!res.ok) {
     const d = await res.json();
-    throw Error(
-      typeof d.detail === "string" ? d.detail : "Please check your entries",
-    );
+    const err = Error(typeof d.detail === "string" ? d.detail : "Please check your entries");
+    err.status = res.status;
+    throw err;
   }
   if (page) page.next = res.headers.get("X-Next-Cursor");
   return res.json();

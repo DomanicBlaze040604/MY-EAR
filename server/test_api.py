@@ -451,7 +451,30 @@ def test_social_access(api, monkeypatch):
     assert api.get(base+"inbox",headers=a).json()[0]["preview"]=="Private"
     assert api.get(base+"inbox",headers=b).json()[0]["sent"]
     assert api.get(base+"inbox",headers=c).json()==[]
+    def seen(headers,mid):
+        return api.post(base+"read/"+str(mid),headers=headers,json={})
+    assert api.get(base+"me",headers=a).json()["unread"]==1
+    assert api.get(base+"inbox",headers=a).json()[0]["unread"]==1
+    assert api.get(base+"inbox",headers=b).json()[0]["unread"]==0
+    def search_chat(who):
+        return api.post(base+"messages/search",headers=who,json={"peer":bid,"q":"private"})
+    assert search_chat(a).json()[0]["id"]==message
+    assert search_chat(c).json()==[]
+    assert seen(c,message).status_code==seen(b,message).status_code==404
+    assert seen(a,post).status_code==404
+    assert [p["id"] for p in api.get(base+"people?view=mutual",headers=a).json()]==[bid]
+    assert action(c,"like",message).status_code==action(b,"like",message).status_code==404
+    assert action(a,"like",message).is_success
+    assert read(b,"chat",aid)[0]["likes"]==1
+    assert "heart" in [e["action"] for e in api.get(base+"activity",headers=b).json()]
+    assert action(a,"unlike",message).is_success
+    assert action(a,"save",message).status_code==404
+    later=publish(b,"message","Second",peer=aid).json()["id"]
+    assert seen(a,later).is_success and seen(a,message).is_success
+    assert api.get(base+"me",headers=a).json()["unread"]==0
+    assert api.get(base+"inbox",headers=a).json()[0]["unread"]==0
     assert action(a,"remove_follower",bid).is_success
+    assert action(a,"like",message).status_code==404
     assert api.get(second_photo,headers=b).status_code==404
     assert action(b,"follow",aid).is_success
     assert action(a,"accept",bid).is_success
@@ -467,6 +490,9 @@ def test_social_access(api, monkeypatch):
         db.execute(table.update().where(table.c.id==story).values(created=main.now()-86500))
     assert read(b, "stories") == []
     assert action(a, "block", bid).is_success
+    assert seen(a,message).status_code==404
+    assert search_chat(a).status_code==404
+    assert action(a,"like",message).status_code==404
     assert api.get(second_photo,headers=b).status_code==404
     assert api.get(base+"inbox",headers=a).json()==[]
     assert api.get(base+"inbox",headers=b).json()==[]
